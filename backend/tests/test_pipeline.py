@@ -56,3 +56,41 @@ def test_failing_batch_does_not_fail_other_tables_and_order_is_kept():
 def test_batches_group_by_table_and_chunk():
     cols = [{"column_name": f"c{i}", "table": "t1" if i < 20 else "t2"} for i in range(25)]
     assert [len(b) for b in make_batches(cols, size=15)] == [15, 5, 5]
+
+
+# ── Model routing ──────────────────────────────────────────────────────────────
+
+def test_confident_small_model_needs_no_large_model_call():
+    fake = FakeChain()
+    out = run(generate_catalog(COLUMNS, fake))
+    assert all(t == "small" for _, t in fake.tiers)
+    assert {c["classified_with"] for c in out} == {"small"}
+
+
+def test_uncertain_columns_escalate_alone_to_large_model():
+    fake = FakeChain(unsure={"age"})
+    out = run(generate_catalog(COLUMNS, fake))
+    classify_calls = [(c, t) for c, t in fake.tiers if c == "Classifications"]
+    assert classify_calls == [("Classifications", "small"), ("Classifications", "large")]
+    escalation_prompt = [u for (n, u), (_, t) in zip(fake.calls, fake.tiers) if t == "large"][0]
+    assert '"column_name": "age"' in escalation_prompt and '"column_name": "email"' not in escalation_prompt
+    by = {c["column_name"]: c for c in out}
+    assert by["age"]["classified_with"] == "large" and by["age"]["escalation_reason"] == "low confidence"
+    assert by["email"]["classified_with"] == "small"
+
+
+def test_small_model_below_pii_detector_is_escalated_and_corrected():
+    fake = FakeChain(small_says_low={"email"})
+    out = run(generate_catalog(COLUMNS, fake))
+    email = out[0]
+    assert email["escalation_reason"] == "below email detector"
+    assert email["classified_with"] == "large"
+    assert (email["sensitivity_tag"], email["sensitivity_level"]) == ("PII", "High")
+
+
+def test_routing_off_uses_large_model_everywhere(monkeypatch):
+    monkeypatch.setenv("ROUTING", "off")
+    fake = FakeChain(unsure={"age"})
+    out = run(generate_catalog(COLUMNS, fake))
+    assert all(t == "large" for _, t in fake.tiers) and len(fake.calls) == 3
+    assert out[1]["escalation_reason"] is None

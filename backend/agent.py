@@ -14,6 +14,7 @@ from typing import Type, TypeVar
 
 import groq
 from dotenv import load_dotenv
+from langchain_core.utils.function_calling import convert_to_openai_tool
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
 from langchain_groq import ChatGroq
 from pydantic import BaseModel
@@ -27,9 +28,15 @@ from pipeline import generate_catalog
 load_dotenv()
 
 MODEL = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
+SMALL_MODEL = os.getenv("GROQ_SMALL_MODEL", "openai/gpt-oss-20b")
 
-llm = ChatGroq(model=MODEL, api_key=os.getenv("GROQ_API_KEY"), temperature=0.1,
-               max_tokens=8192)  # batches + reasoning tokens need room; 1024 truncated JSON
+def _chat(model: str) -> ChatGroq:
+    # 8192: batches + reasoning tokens need room; 1024 truncated tool-call JSON
+    return ChatGroq(model=model, api_key=os.getenv("GROQ_API_KEY"), temperature=0.1, max_tokens=8192)
+
+
+llm = _chat(MODEL)               # classification escalations, chat answers
+small_llm = _chat(SMALL_MODEL)   # first-pass classification, descriptions, review
 
 T = TypeVar("T", bound=BaseModel)
 
@@ -60,20 +67,30 @@ async def _with_backoff(make_call):
             usage.record_retry()
 
 
-async def structured_call(schema: Type[T], system: str, user: str) -> T:
-    """One LLM call whose output is validated into `schema` (tool-calling under the hood)."""
-    runnable = llm.with_structured_output(schema, include_raw=True)
+async def structured_call(schema: Type[T], system: str, user: str, tier: str = "large") -> T:
+    """
+    One LLM call whose output is validated into `schema`, via a forced tool call.
+
+    The tool is registered under a lowercase name: gpt-oss-20b lowercases tool
+    names on its own, and Groq rejects a call whose name doesn't match exactly.
+    """
+    model = llm if tier == "large" else small_llm
+    tool = convert_to_openai_tool(schema)
+    name = schema.__name__.lower()
+    tool["function"]["name"] = name
+    bound = model.bind_tools([tool], tool_choice={"type": "function", "function": {"name": name}})
     messages = [SystemMessage(content=system), HumanMessage(content=user)]
 
     async def attempt():
         start = time.perf_counter()
-        out = await runnable.ainvoke(messages)
-        meta = getattr(out["raw"], "usage_metadata", None) or {}
-        usage.record(schema.__name__, meta.get("input_tokens", 0), meta.get("output_tokens", 0),
+        msg = await bound.ainvoke(messages)
+        meta = getattr(msg, "usage_metadata", None) or {}
+        usage.record(f"{schema.__name__}:{tier}", meta.get("input_tokens", 0), meta.get("output_tokens", 0),
                      time.perf_counter() - start)
-        if out.get("parsed") is None:
-            raise ValueError(f"unparseable {schema.__name__} output: {out.get('parsing_error')}")
-        return out["parsed"]
+        calls = [c for c in msg.tool_calls if c["name"].lower() == name]
+        if not calls:
+            raise ValueError(f"no {name} tool call in response")
+        return schema.model_validate(calls[0]["args"])  # pydantic.ValidationError is a ValueError
 
     return await _with_backoff(attempt)
 

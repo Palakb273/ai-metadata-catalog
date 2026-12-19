@@ -56,6 +56,14 @@ between runs with identical settings.
    (labelled Financial/Medium, predicted Public/Low), consultation fee and free-text
    agent notes (one level too high).
 
+## Model routing
+
+Pending measurement. With `--routing escalate`, `gpt-oss-20b` classifies first
+and reports its confidence; columns it is unsure about, or rates below a
+confident PII detector, are re-classified by `gpt-oss-120b`. Descriptions and
+review use the small model. Production keeps routing off until this run shows
+it preserves High recall.
+
 ## Held-out set
 
 Pending: the run hit the evaluation account's daily token limit. It will be
@@ -68,6 +76,7 @@ cd backend
 python ../eval/run_eval.py --name my-run                 # golden set
 python ../eval/run_eval.py --set holdout --name holdout  # held-out set
 python ../eval/run_eval.py --rules off --name no-rules   # ablations
+python ../eval/run_eval.py --routing escalate --name routing  # small model first, large for uncertain columns
 ```
 
 Needs `EVAL_GROQ_API_KEY` in `backend/.env`: a separate Groq account, so
