@@ -14,6 +14,9 @@ services:
     environment:
       MONGODB_URI: mongodb://mongo:27017
       MONGO_TLS: "false"
+      # Local dev only: lets the Postgres connector reach databases on your machine
+      # (host.docker.internal). Never set this in production: it disables SSRF protection.
+      ALLOW_PRIVATE_DB_HOSTS: "true"
       ATLAS_VECTOR_SEARCH: "false"
       FASTEMBED_CACHE_PATH: /models
     ports:

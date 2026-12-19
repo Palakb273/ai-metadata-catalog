@@ -109,3 +109,21 @@ def test_oversized_inputs_are_rejected(client):
     many = client.post("/generate-metadata", headers=H, json={
         "schema_name": "t", "columns": [{"column_name": f"c{i}"} for i in range(301)]})
     assert big.status_code == 413 and many.status_code == 413
+
+
+def test_connect_postgres_returns_columns(client, monkeypatch):
+    from connectors import postgres
+    monkeypatch.setattr(postgres, "introspect", lambda dsn, schema, tables, rows: {
+        "schema_name": "customers", "columns": [{"column_name": "email"}], "relationships": []})
+    r = client.post("/connect/postgres", headers=H, json={"dsn": "postgresql://u:p@db.example.com/x"})
+    assert r.status_code == 200 and r.json()["columns"][0]["column_name"] == "email"
+
+
+def test_connect_postgres_user_errors_are_400(client, monkeypatch):
+    from connectors import postgres
+
+    def boom(*a):
+        raise postgres.ConnectorError("Connections to private or internal network addresses are not allowed")
+    monkeypatch.setattr(postgres, "introspect", boom)
+    r = client.post("/connect/postgres", headers=H, json={"dsn": "postgresql://u:p@10.0.0.1/x"})
+    assert r.status_code == 400 and "private" in r.json()["error"]

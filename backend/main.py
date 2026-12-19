@@ -20,6 +20,8 @@ load_dotenv()
 from parser import parse_csv, parse_sql
 from agent import generate_column_metadata, chat_with_metadata, clear_chat_memory, index_catalog
 import review
+from connectors import postgres
+from fastapi.concurrency import run_in_threadpool
 from mongo_client import (add_review_example, get_catalog, get_user_history, mongo_enabled,
                           replace_catalog_column, save_catalog_entry)
 from security import (MAX_CHAT_CHARS, MAX_COLUMNS, MAX_CSV_BYTES, MAX_SQL_CHARS,
@@ -58,6 +60,13 @@ class SQLSchemaRequest(BaseModel):
     sql_text: str
     schema_name: Optional[str] = None
     dialect: Optional[str] = None  # postgres, mysql, snowflake, ... ; auto-detected if omitted
+
+
+class PostgresConnectRequest(BaseModel):
+    dsn: str                      # used for this request only; never stored or logged
+    db_schema: str = "public"
+    tables: Optional[list[str]] = None
+    sample_rows: int = 200
 
 
 class GenerateMetadataRequest(BaseModel):
@@ -135,6 +144,23 @@ async def upload_sql(
         raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
         raise server_error("SQL parsing", e)
+
+
+@app.post("/connect/postgres")
+async def connect_postgres(request: Request, body: PostgresConnectRequest):
+    """
+    Read a live Postgres schema (read-only) and return columns in the same
+    shape as the CSV/SQL upload routes, ready for /generate-metadata.
+    """
+    user_id = get_user_id(request)
+    rate_limit(user_id, "connect")
+    try:
+        # psycopg is blocking; keep it off the event loop.
+        return await run_in_threadpool(postgres.introspect, body.dsn, body.db_schema, body.tables, body.sample_rows)
+    except postgres.ConnectorError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        raise server_error("Database connection", e)
 
 
 @app.post("/generate-metadata")

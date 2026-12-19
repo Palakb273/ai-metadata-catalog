@@ -11,6 +11,17 @@ jobs:
     defaults:
       run:
         working-directory: backend
+    # Disposable Postgres for the live connector tests (read-only, SSRF, redaction).
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: ci-only-password
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      TEST_PG_DSN: postgresql://postgres:ci-only-password@localhost:5432/postgres
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -19,7 +30,7 @@ jobs:
           cache: pip
           cache-dependency-path: backend/requirements*.txt
       - run: pip install -r requirements-dev.txt
-      # Tests use a fake LLM and embedder: no API keys or database needed.
+      # Tests use a fake LLM and embedder: no API keys needed.
       - run: python -m pytest -q
 
   frontend:

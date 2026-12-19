@@ -15,6 +15,7 @@ Upload a CSV or SQL schema and get a governed data catalog: every column profile
 | **Generate** | A multi-step LLM chain (below) produces data-type tag, sensitivity tag and level, the reasoning behind them, and a description. |
 | **Verify** | A reviewer step checks every description against the evidence; rejected ones are rewritten with the reviewer's feedback. Columns that still fail are flagged "needs human review", never silently defaulted. |
 | **Chat (RAG)** | Column metadata is embedded and searched by meaning; answers cite the retrieved columns. Follow-up questions are rewritten into standalone queries using the conversation. |
+| **Connect** | Point it at a live PostgreSQL database: it reads structure, foreign keys and column comments from the system catalog and samples up to 200 rows per table, inside a read-only transaction with a statement timeout. The connection string is used once and never stored; private and internal hosts are refused (SSRF protection) and passwords are redacted from errors. |
 | **Review** | Saved catalogs get a review queue ordered by likely errors (failed, rejected by the reviewer step, escalated, detector-overridden, High). Stewards approve or correct columns; the model's original answer is kept for audit, and corrections are retrieved as examples when similar columns are classified later, per user. |
 | **Remember** | Chat sessions persist in MongoDB (7-day TTL), scoped per user, with older turns summarised to keep prompts small. |
 
@@ -191,6 +192,7 @@ All endpoints except `/` require an `X-User-Id` header.
 | `/generate-metadata` | POST | Run the chain; save the catalog; index it for search. Returns `catalog_id`. |
 | `/chat` | POST | RAG answer with `sources` (retrieved columns and scores) and the rewritten `search_query` |
 | `/chat/{session_id}` | DELETE | Clear a chat session |
+| `/connect/postgres` | POST | Read a live Postgres schema (read-only) into columns for `/generate-metadata` |
 | `/history` | GET | The user's saved catalogs |
 | `/catalogs/{id}/review-queue` | GET | Columns ordered by review priority, with reasons |
 | `/catalogs/{id}/review` | POST | Approve or correct a column; stored as a few-shot example |
@@ -214,6 +216,7 @@ backend/
   scripts/             Atlas vector index setup
   usage.py             Per-request token and latency tracking
   review.py            Review queue, steward decisions, few-shot retrieval of past decisions
+  connectors/postgres.py  Read-only live Postgres introspection and sampling
   tests/               pytest suite with fake LLM and embedder
 eval/                  Labelled benchmark, labelling guide, harness, results
 frontend/src/
@@ -228,4 +231,4 @@ frontend/src/
 
 - **Engineering:** user accounts and login
 - **Evaluation:** held-out results, repeated runs with averages, model comparison
-- **Deployment:** live Postgres/MySQL connectors, a tool-calling agent with guarded text-to-SQL, DPDP/GDPR exposure reports, dbt and OpenMetadata exports, an MCP server
+- **Deployment:** a MySQL connector, a tool-calling agent with guarded text-to-SQL, DPDP/GDPR exposure reports, dbt and OpenMetadata exports, an MCP server
