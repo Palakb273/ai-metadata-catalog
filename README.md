@@ -1,218 +1,189 @@
 # AI Metadata Catalog Assistant
 
-AI Metadata Catalog Assistant (also known as **MetaCatalog AI**) is a modern web application designed to automatically analyze raw database schemas or CSV datasets and generate intelligent, AI-powered metadata catalogs. 
+Upload a CSV or SQL schema and get a governed data catalog: every column profiled, classified for sensitivity (PII, Financial, Health), described in business terms and checked by a reviewer step. Then ask questions about the dataset in a chat that retrieves the relevant columns and cites them.
 
-It automatically classifies column data types, generates human-readable descriptions, evaluates data sensitivity levels, detects PII/Financial/Health data, and offers an interactive conversational assistant to answer questions about the analyzed datasets.
+**Live demo:** [ai-metadata-catalog frontend](https://ai-metadata-catalog.vercel.app) · API on Render
 
 ---
 
-## 🏗️ System Architecture
+## What it does
 
-The project consists of a decoupled frontend (React SPA) and backend (FastAPI service). It stores schemas in MongoDB Atlas and utilizes a LangChain agent powered by Groq (Llama-3.3-70b) for metadata generation and interactive chat.
+| | |
+|---|---|
+| **Ingest** | CSV files (pandas) and SQL DDL (sqlglot): any number of `CREATE TABLE` statements, Postgres / MySQL / Snowflake / BigQuery dialects, column comments and foreign keys. Files that mix dialects are parsed statement by statement. |
+| **Profile** | Null rate, distinct count, uniqueness, min/max, string lengths, and pattern detection for email, phone, Aadhaar, PAN, IPv4, URLs and card numbers (Luhn-validated). |
+| **Generate** | A multi-step LLM chain (below) produces data-type tag, sensitivity tag and level, the reasoning behind them, and a description. |
+| **Verify** | A reviewer step checks every description against the evidence; rejected ones are rewritten with the reviewer's feedback. Columns that still fail are flagged "needs human review", never silently defaulted. |
+| **Chat (RAG)** | Column metadata is embedded and searched by meaning; answers cite the retrieved columns. Follow-up questions are rewritten into standalone queries using the conversation. |
+| **Remember** | Chat sessions persist in MongoDB (7-day TTL), scoped per user, with older turns summarised to keep prompts small. |
+
+---
+
+## Architecture
 
 ```mermaid
-graph TD
-    User([User])
-    subgraph Frontend [React SPA]
-        UploadPage[Upload Page]
-        CatalogPage[Catalog Page]
-        HistoryPage[History Page]
-        ChatComp[Chat Panel]
-        APIClient[API Client]
+graph LR
+    U[React UI] -->|CSV / SQL| P[Parser<br/>pandas · sqlglot]
+    P --> PR[Profiler<br/>stats · PII patterns]
+    PR --> C1[Classify]
+    subgraph Chain [Metadata chain · one call per step per table]
+        C1 --> C2[Describe]
+        C2 --> C3[Verify]
+        C3 -->|rejected only| C4[Repair]
     end
-    subgraph Backend [FastAPI Service]
-        AppMain[FastAPI Router]
-        CSVParser[CSV Parser]
-        SQLParser[SQL Parser]
-        LangChainAgent[LangChain Agent]
-        MongoClient[MongoDB Client]
-    end
-    subgraph External [External Services]
-        Groq[Groq API Llama 3.3]
-        MongoDB[(MongoDB Atlas)]
-    end
+    C3 --> DB[(MongoDB Atlas<br/>catalogs · chat sessions)]
+    C3 --> V[Embeddings<br/>bge-small · fastembed]
+    V --> VS[(Atlas Vector Search<br/>or in-process index)]
+    U -->|question| Q[Rewrite follow-up] --> R[Retrieve columns] --> A[Answer with citations]
+    VS --> R
+    DB --> A
+```
 
-    User -->|Upload CSV/SQL| UploadPage
-    User -->|Interact| CatalogPage
-    User -->|View History| HistoryPage
-    User -->|Chat| ChatComp
+### The metadata chain
 
-    UploadPage & CatalogPage & HistoryPage & ChatComp --> APIClient
-    APIClient -->|HTTP Requests| AppMain
+Each step's output is the next step's input, and every step returns a typed Pydantic object through tool calling, so there is no free-text JSON parsing.
 
-    AppMain -->|Parse CSV| CSVParser
-    AppMain -->|Parse SQL| SQLParser
-    AppMain -->|Generate Metadata & Chat| LangChainAgent
-    AppMain -->|Save/Get History| MongoClient
+1. **Classify**: sees each column's profile and pattern evidence; returns type tag, sensitivity tag and level, and one sentence of reasoning.
+2. **Describe**: sees the classifications and the whole table; writes 1–2 sentence business descriptions.
+3. **Verify**: a reviewer prompt checks each description for contradictions, invented facts and missed sensitivity.
+4. **Repair**: rewrites only the rejected descriptions, with the reviewer's feedback.
 
-    LangChainAgent -->|Invoke LLM| Groq
-    MongoClient -->|Read/Write| MongoDB
+### RAG chat
+
+Retrieving a handful of columns can't answer aggregate questions ("how many High-sensitivity columns?"), so the prompt carries two kinds of context:
+
+- a **catalog summary**: counts by tag and level, the High-sensitivity list, all column names;
+- the **top-k retrieved columns** for the question, by cosine similarity of `bge-small-en-v1.5` embeddings.
+
+Retrieval runs on MongoDB Atlas Vector Search for saved catalogs when enabled, and on an in-process index otherwise.
+
+---
+
+## Design decisions
+
+**Batching the chain per table, not per column.** The first version ran the chain once per column: 3–4 LLM calls each. A live test against Groq's free tier (10 requests/minute) took 83 seconds for a 10-column CSV and still lost columns to rate-limit errors. Running each step over a whole table brought it to about 4 calls per table: the same CSV now takes about 29 seconds with no failures, and the model sees the full table as context. Retries wait for the provider's `retry-after` hint.
+
+**Rules before the model.** Regex and checksum detectors run first and are passed to the model as evidence, so "this column is 100% valid card numbers" is a measured fact, not a guess from five samples.
+
+**Fail loudly per column.** One bad batch or an omitted column produces a flagged fallback for those columns only; the rest of the catalog still completes.
+
+**Runs without external services.** With no `MONGODB_URI` the app keeps history in memory, so local development and tests never touch a shared database.
+
+---
+
+## Tech stack
+
+**Backend:** Python 3.11, FastAPI, LangChain + Groq (`openai/gpt-oss-120b` by default), Pydantic, pandas, sqlglot, fastembed, NumPy, PyMongo
+**Data:** MongoDB Atlas (catalogs, chat sessions, Vector Search)
+**Frontend:** React 19, Vite, Tailwind CSS 4, React Router 7, Axios
+**Testing:** pytest with a deterministic fake LLM and embedder
+
+---
+
+## Running locally
+
+### Backend
+
+```bash
+cd backend
+python -m venv .venv
+.venv\Scripts\activate          # Windows  (macOS/Linux: source .venv/bin/activate)
+pip install -r requirements-dev.txt
+```
+
+Create `backend/.env`:
+
+```env
+GROQ_API_KEY=your_groq_key
+# Optional. Leave empty to run without a database.
+MONGODB_URI=
+ATLAS_VECTOR_SEARCH=false
+# Optional. Defaults to openai/gpt-oss-120b
+GROQ_MODEL=
+```
+
+```bash
+uvicorn main:app --reload --port 8000
+```
+
+The embedding model (~130 MB) downloads on the first chat request and is cached after that.
+
+### Frontend
+
+```bash
+cd frontend
+npm install
+echo VITE_API_URL=http://localhost:8000 > .env.local
+npm run dev
+```
+
+### Tests
+
+```bash
+cd backend
+python -m pytest
+```
+
+The suite covers parsing (multi-table, dialects, foreign keys, comments), PII pattern detection, the chain's step ordering and data flow, repair of rejected descriptions, partial-failure handling, retrieval ranking, memory summarisation and per-user isolation, and the API routes. The LLM and the embedder are replaced with deterministic fakes, so tests are fast, free and offline.
+
+### Atlas Vector Search (optional)
+
+```bash
+cd backend
+python scripts/create_vector_index.py   # one time, needs MONGODB_URI
+```
+
+Then set `ATLAS_VECTOR_SEARCH=true`.
+
+### Docker
+
+```bash
+docker build -t metadata-catalog-backend ./backend
+docker run -p 8000:8000 --env-file ./backend/.env metadata-catalog-backend
 ```
 
 ---
 
-## 🌟 Key Features
+## API
 
-1. **Schema Parsing**:
-   - **CSV Ingestion**: Ingests `.csv` files, parses column names, infers data types, and extracts sample records.
-   - **SQL CREATE TABLE Ingestion**: Parses standard SQL `CREATE TABLE` definitions to extract columns and declared SQL data types.
-2. **AI-Powered Catalog Generation**:
-   - Uses Groq's **Llama-3.3-70b-versatile** model via LangChain to generate human-readable column descriptions.
-   - Automatically assigns data type tags (`Numeric`, `Categorical`, `DateTime`, `Boolean`, `Text`, `ID`).
-   - Conducts sensitivity screening to assign sensitivity tags (`PII`, `Financial`, `Health`, `Internal`, `Public`) and levels (`High`, `Medium`, `Low`).
-3. **Conversational Data Assistant**:
-   - Offers a built-in multi-turn chat panel next to the schema catalog to let users ask context-specific questions (e.g., "Which columns contain PII?", "Can I share this data publicly?").
-   - Utilizes LangChain's conversational history buffer to maintain stateful dialogue.
-4. **Analysis History & Persistence**:
-   - Stores all generated schemas and catalogs in MongoDB Atlas.
-   - Automatically tracks user history using a persistent client-side UUID (no registration required).
-
----
-
-## 💻 Tech Stack
-
-### Backend
-- **Framework**: FastAPI (Python 3.11+)
-- **AI/LLM orchestration**: LangChain / LangChain-Groq
-- **Database Client**: PyMongo (MongoDB Atlas)
-- **Data Handling**: Pandas (for CSV parsing)
-- **SQL Analysis**: sqlparse & custom regex parsing
-- **Server**: Uvicorn
-
-### Frontend
-- **Framework**: React 19 (Vite, Javascript)
-- **Styling**: Tailwind CSS 4
-- **Routing**: React Router 7
-- **HTTP Client**: Axios
-- **Client Identification**: uuid (stored in `localStorage`)
-
----
-
-## 🚀 Setup & Installation
-
-### Prerequisites
-- Python 3.11+
-- Node.js 18+
-- MongoDB Atlas cluster
-- Groq API Key (with access to Llama 3.3)
-
----
-
-### 1. Backend Setup
-
-1. Navigate to the backend directory:
-   ```bash
-   cd backend
-   ```
-
-2. Create a `.env` file containing:
-   ```env
-   GROQ_API_KEY=your_groq_api_key_here
-   MONGODB_URI=your_mongodb_atlas_connection_string_here
-   ```
-
-3. Install requirements:
-   ```bash
-   pip install -r requirements.txt
-   ```
-
-4. Run the development server:
-   ```bash
-   uvicorn main:app --reload --port 8000
-   ```
-   The backend API will run at `http://localhost:8000`.
-
----
-
-### 2. Frontend Setup
-
-1. Navigate to the frontend directory:
-   ```bash
-   cd frontend
-   ```
-
-2. Create a `.env` file containing:
-   ```env
-   VITE_API_URL=http://localhost:8000
-   ```
-
-3. Install dependencies:
-   ```bash
-   npm install
-   ```
-
-4. Run the frontend development server:
-   ```bash
-   npm run dev
-   ```
-   The application will run at `http://localhost:5173`.
-
-> 💡 **Note on API Base URL**: The frontend is pre-configured to send requests to `https://ai-metadata-catalog.onrender.com` in [frontend/src/lib/api.js](frontend/src/lib/api.js). For local development against your local backend, make sure to adjust the base URL in that file to match your local port or set up environment variable configuration.
-
----
-
-## 🐳 Running with Docker (Backend)
-
-A `Dockerfile` is provided for containerizing the backend service.
-
-1. Build the Docker image:
-   ```bash
-   docker build -t metadata-catalog-backend ./backend
-   ```
-
-2. Run the container:
-   ```bash
-   docker run -p 8000:8000 --env-file ./backend/.env metadata-catalog-backend
-   ```
-
----
-
-## 🔌 API Documentation
-
-The backend exposes the following endpoints:
+All endpoints except `/` require an `X-User-Id` header.
 
 | Endpoint | Method | Description |
 |---|---|---|
-| `/` | `GET` | Service status check |
-| `/upload/csv` | `POST` | Uploads a CSV file and returns inferred column structures and sample data. |
-| `/upload/sql` | `POST` | Parses a SQL `CREATE TABLE` script and returns structured column data. |
-| `/generate-metadata` | `POST` | Processes parsed columns through Groq LLM to generate descriptions/classifications, then stores the result in MongoDB Atlas. |
-| `/chat` | `POST` | Send a prompt to the conversational assistant for the given schema metadata. |
-| `/chat/{session_id}` | `DELETE`| Clears the conversational memory history for a given session. |
-| `/history` | `GET` | Retrieves all previously generated metadata catalogs associated with the current user's UUID. |
-
-*Note: All endpoints (except status) require the custom `X-User-Id` header to associate requests with the correct user history.*
+| `/` | GET | Health check |
+| `/upload/csv` | POST | Parse and profile a CSV file |
+| `/upload/sql` | POST | Parse DDL: tables, columns, comments, foreign keys. Optional `dialect`. |
+| `/generate-metadata` | POST | Run the chain; save the catalog; index it for search. Returns `catalog_id`. |
+| `/chat` | POST | RAG answer with `sources` (retrieved columns and scores) and the rewritten `search_query` |
+| `/chat/{session_id}` | DELETE | Clear a chat session |
+| `/history` | GET | The user's saved catalogs |
 
 ---
 
-## 📁 Project Structure
+## Project structure
 
 ```text
-├── backend/
-│   ├── main.py            # FastAPI main router, CORS, and endpoint setup
-│   ├── agent.py           # LangChain metadata generator & conversational chat assistant
-│   ├── parser.py          # CSV processing and SQL parsing engine
-│   ├── mongo_client.py    # MongoDB connection and schema collection queries
-│   ├── requirements.txt   # Python package dependencies
-│   └── Dockerfile         # Backend deployment container recipe
-│
-├── frontend/
-│   ├── package.json       # React / Vite project configuration and scripts
-│   ├── index.html         # Application root HTML file
-│   ├── tailwind.config.js # CSS configuration
-│   └── src/
-│       ├── main.jsx       # Frontend client-side entry point
-│       ├── App.jsx        # Routing structure & core navbar layout
-│       ├── pages/
-│       │   ├── Upload.jsx  # Schema/CSV selection and ingestion page
-│       │   ├── Catalog.jsx # Metadata visualizer and sidebar conversational assistant
-│       │   └── History.jsx # Historic uploads and analysis history overview
-│       ├── components/
-│       │   ├── ChatPanel.jsx  # Context-aware conversation container
-│       │   ├── ColumnCard.jsx # Card view for individual column metadata details
-│       │   ├── Table.jsx      # Generic UI table layout for dataset grids
-│       │   └── Spinner.jsx    # Smooth loading state animation
-│       └── lib/
-│           ├── api.js     # Axios API wrapper for communications with the server
-│           └── userId.js  # UUID creation and persistence logic (localStorage)
+backend/
+  main.py              FastAPI routes
+  parser.py            CSV + SQL (sqlglot) parsing, foreign keys, dialect detection
+  profiler.py          Column statistics and PII pattern detection
+  pipeline.py          Classify → describe → verify → repair chain
+  agent.py             Groq wiring, retries, RAG chat flow
+  rag.py               Embeddings, vector search, catalog summary
+  memory.py            Persistent, summarised chat memory
+  mongo_client.py      Optional MongoDB access
+  scripts/             Atlas vector index setup
+  tests/               pytest suite with fake LLM and embedder
+frontend/src/
+  pages/               Upload, Catalog (with relationships panel), History
+  components/          ChatPanel (source chips), ColumnCard (verification status), Table
+  lib/api.js           API client (VITE_API_URL)
 ```
+
+---
+
+## Roadmap
+
+- **Engineering:** real authentication, strict CORS, PII masking before LLM calls, CI, docker-compose
+- **Evaluation:** a hand-labelled benchmark of columns with per-class precision/recall gated in CI; tracing of cost and latency per catalog
+- **Deployment:** live Postgres/MySQL connectors, a tool-calling agent with guarded text-to-SQL, DPDP/GDPR exposure reports, dbt and OpenMetadata exports, an MCP server
