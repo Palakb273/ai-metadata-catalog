@@ -6,6 +6,7 @@ aren't saved, chat memory is kept in-process), which keeps local dev and
 tests free of external services.
 """
 
+import logging
 import os
 from datetime import datetime, timezone
 from uuid import uuid4
@@ -34,11 +35,17 @@ def get_db():
     if not mongo_enabled():
         return None
     if _client is None:
-        # NOTE: tlsAllowInvalidCertificates is a temporary workaround for the
-        # Render SSL handshake error; removing it is tracked in Phase 1.
-        kwargs = {"tls": True, "tlsAllowInvalidCertificates": True}
-        if ca:
+        # Certificates are verified against certifi's CA bundle, which is what
+        # fixes the usual "SSL handshake failed" on slim containers. Skipping
+        # verification exposes the connection to interception, so it is only
+        # possible as an explicit, logged opt-out.
+        # MONGO_TLS=false only for a local, unencrypted Mongo (docker-compose).
+        kwargs = {"tls": os.getenv("MONGO_TLS", "true").lower() != "false"}
+        if ca and kwargs["tls"]:
             kwargs["tlsCAFile"] = ca
+        if os.getenv("MONGO_TLS_INSECURE", "").lower() == "true":
+            logging.getLogger("api").warning("MongoDB TLS certificate verification is DISABLED")
+            kwargs["tlsAllowInvalidCertificates"] = True
         _client = MongoClient(os.getenv("MONGODB_URI"), **kwargs)
     return _client["metadata_catalog"]
 

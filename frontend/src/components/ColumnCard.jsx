@@ -37,6 +37,9 @@ export default function ColumnCard({ column }) {
             {column.verified ? 'Verified by reviewer step' : 'Needs human review'}
           </span>
           {column.chain?.includes('repair') && <span className="text-surface-400"> · repaired once</span>}
+          {column.classified_by?.includes('rule:') && (
+            <span className="text-surface-400"> · confirmed by {column.classified_by.split('rule:')[1].replace('_', ' ')} detector</span>
+          )}
           {column.classification_reasoning && (
             <span className="block text-surface-400 mt-0.5">Why: {column.classification_reasoning}</span>
           )}

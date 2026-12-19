@@ -29,6 +29,8 @@ from typing import Awaitable, Callable, Literal, Type, TypeVar
 
 from pydantic import BaseModel, Field
 
+from privacy import apply_rules, safe_samples
+
 log = logging.getLogger(__name__)
 
 BATCH_SIZE = 15
@@ -79,6 +81,7 @@ StructuredCall = Callable[[Type[T], str, str], Awaitable[T]]
 # ── Prompts ────────────────────────────────────────────────────────────────────
 
 CLASSIFY_SYSTEM = """You classify database columns for a data catalog. Return one item per input column, same column_name.
+Sample values are masked to their shape (A/a = letters, 9 = digits; email domains kept) to protect personal data.
 Use the evidence: column name, declared/inferred type, profile statistics, regex pattern matches and samples.
 Rules:
 - Regex pattern matches (email, phone, aadhaar, pan, credit_card, ipv4) are strong evidence of PII or Financial data.
@@ -88,6 +91,7 @@ Rules:
 - sensitivity_level High = could identify or harm a person or leak money; Medium = internal business data; Low = public."""
 
 DESCRIBE_SYSTEM = """You write data catalog descriptions. Return one item per column, same column_name.
+Sample values are masked to their shape (A/a = letters, 9 = digits). Never quote them as real examples.
 For each, write 1-2 plain sentences saying what the column represents in business terms and anything a data user
 must know (format, units, sensitivity). Use the classifications and the rest of the table as context.
 Do not invent facts not supported by the evidence."""
@@ -102,7 +106,7 @@ def _evidence(cols: list[dict]) -> str:
         "column_name": c["column_name"],
         "inferred_type": c.get("inferred_type"),
         "profile": c.get("profile", {}),
-        "sample_values": [str(v)[:80] for v in c.get("sample_values", [])][:5],
+        "sample_values": [str(v)[:80] for v in safe_samples(c)][:5],  # masked: no raw PII to the provider
     } for c in cols], indent=1)
 
 
@@ -148,7 +152,7 @@ async def run_batch_chain(cols: list[dict], call: StructuredCall) -> list[dict]:
             continue
         v = verdicts.get(n)
         chain = ["classify", "describe", "verify"] + (["repair"] if n in rejected else [])
-        results.append({
+        results.append(apply_rules(c.get("profile", {}), {
             "description": desc[n].description,
             "data_type_tag": cls[n].data_type_tag,
             "sensitivity_tag": cls[n].sensitivity_tag,
@@ -156,7 +160,7 @@ async def run_batch_chain(cols: list[dict], call: StructuredCall) -> list[dict]:
             "classification_reasoning": cls[n].reasoning,
             "verified": bool(v and v.ok),
             "chain": chain,
-        })
+        }))
     return results
 
 

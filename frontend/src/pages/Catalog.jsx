@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import MetadataTable from '../components/Table'
 import ChatPanel from '../components/ChatPanel'
@@ -7,22 +7,15 @@ import ColumnCard from '../components/ColumnCard'
 export default function Catalog() {
   const location = useLocation()
   const navigate = useNavigate()
-  const [metadata, setMetadata] = useState(location.state?.metadata || [])
-  const [schemaName, setSchemaName] = useState(location.state?.schemaName || '')
+  // The catalog arrives with the navigation and doesn't change on this page.
+  const metadata = location.state?.metadata || []
+  const schemaName = location.state?.schemaName || ''
   const relationships = location.state?.relationships || []
   const catalogId = location.state?.catalogId || null
   const [filterType, setFilterType] = useState('All')
   const [filterSensitivity, setFilterSensitivity] = useState('All')
   const [searchQuery, setSearchQuery] = useState('')
   const [viewMode, setViewMode] = useState('table')
-
-  // If state was passed from navigation, use it
-  useEffect(() => {
-    if (location.state?.metadata) {
-      setMetadata(location.state.metadata)
-      setSchemaName(location.state.schemaName || '')
-    }
-  }, [location.state])
 
   const exportAsCSV = () => {
     if (!metadata || metadata.length === 0) return

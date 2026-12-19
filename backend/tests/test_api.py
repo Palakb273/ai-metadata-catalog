@@ -8,10 +8,11 @@ from fastapi.testclient import TestClient
 import agent
 import main
 import rag
+import security
 from tests.fakes import FakeChain, fake_embed
 from tests.test_rag_memory import CATALOG
 
-H = {"X-User-Id": "user-1"}
+H = {"X-User-Id": "3f2a9c1e-user-0001"}
 
 
 class FakeLLM:
@@ -34,6 +35,7 @@ def client(monkeypatch):
     monkeypatch.setattr(rag, "default_embedder", fake_embed)
     monkeypatch.setattr(agent.rag, "local_index", lambda md: rag.LocalIndex(md, fake_embed))
     agent._fallback_store = agent.memory.InMemoryStore()
+    security._hits.clear()
     c = TestClient(main.app)
     c.fake_llm = fake_llm
     return c
@@ -72,3 +74,38 @@ def test_chat_is_grounded_cites_sources_and_remembers(client):
 
 def test_missing_user_header_is_rejected(client):
     assert client.post("/chat", json={"message": "hi", "metadata": []}).status_code == 400
+
+
+def test_invalid_user_id_is_rejected(client):
+    r = client.post("/chat", headers={"X-User-Id": "x; drop"}, json={"message": "hi", "metadata": []})
+    assert r.status_code == 400
+
+
+def test_cors_allows_only_known_origins(client):
+    ok = client.options("/chat", headers={"Origin": "https://ai-metadata-catalog.vercel.app",
+                                          "Access-Control-Request-Method": "POST"})
+    bad = client.options("/chat", headers={"Origin": "https://evil.example.com",
+                                           "Access-Control-Request-Method": "POST"})
+    assert ok.headers.get("access-control-allow-origin") == "https://ai-metadata-catalog.vercel.app"
+    assert "access-control-allow-origin" not in bad.headers
+
+
+def test_chat_is_rate_limited_per_user(client):
+    codes = [client.post("/chat", headers=H, json={"message": "q", "metadata": CATALOG}).status_code
+             for _ in range(21)]
+    assert codes[:20] == [200] * 20 and codes[20] == 429
+
+
+def test_server_errors_do_not_leak_internals(client, monkeypatch):
+    async def boom(*a, **k):
+        raise RuntimeError("mongodb+srv://admin:secret@cluster")
+    monkeypatch.setattr(main, "chat_with_metadata", boom)
+    r = client.post("/chat", headers=H, json={"message": "q", "metadata": CATALOG})
+    assert r.status_code == 500 and "secret" not in r.text and "Reference:" in r.text
+
+
+def test_oversized_inputs_are_rejected(client):
+    big = client.post("/upload/sql", headers=H, json={"sql_text": "x" * 500_001})
+    many = client.post("/generate-metadata", headers=H, json={
+        "schema_name": "t", "columns": [{"column_name": f"c{i}"} for i in range(301)]})
+    assert big.status_code == 413 and many.status_code == 413
