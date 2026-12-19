@@ -1,0 +1,41 @@
+ticket_id,customer_id,subject,agent_notes,priority,created_at,csat_score
+70000,1000,Late delivery,Call back next week,P1,2023-05-23,3
+70001,1001,Wrong item,Escalated to tier 2; contact arjun.gupta56@outlook.com,P2,2023-11-03,4
+70002,1002,Refund not received,Escalated to tier 2; contact vikram.patel81@rediffmail.com,P3,2024-09-23,2
+70003,1003,App crash,Customer asked for refund; contact riya.das43@rediffmail.com,P2,2024-03-26,3
+70004,1004,App crash,Call back next week; contact aditya.patel26@rediffmail.com,P2,2023-07-01,4
+70005,1005,Wrong item,Escalated to tier 2,P3,2024-05-17,5
+70006,1006,Late delivery,Escalated to tier 2; contact priya.khan15@yahoo.in,P3,2024-07-12,2
+70007,1007,Refund not received,Address updated,P1,2024-03-24,3
+70008,1008,Refund not received,Address updated,P1,2024-10-10,3
+70009,1009,Late delivery,Escalated to tier 2,P3,2024-03-09,4
+70010,1010,Refund not received,Address updated,P2,2024-08-19,4
+70011,1011,App crash,Customer asked for refund,P2,2024-12-19,5
+70012,1012,Refund not received,Customer asked for refund,P3,2024-11-11,3
+70013,1013,Late delivery,Customer asked for refund,P3,2024-11-24,4
+70014,1014,Wrong item,Address updated; contact arjun.reddy29@yahoo.in,P2,2024-01-19,4
+70015,1015,App crash,Call back next week; contact riya.singh14@outlook.com,P2,2023-03-29,1
+70016,1016,Late delivery,Escalated to tier 2; contact karan.iyer67@rediffmail.com,P2,2024-05-02,1
+70017,1017,App crash,Address updated; contact ananya.sharma91@gmail.com,P1,2025-05-19,3
+70018,1018,Refund not received,Call back next week,P3,2023-09-07,5
+70019,1019,Late delivery,Call back next week; contact priya.singh30@rediffmail.com,P3,2023-07-08,2
+70020,1020,App crash,Address updated; contact aditya.iyer58@rediffmail.com,P2,2023-01-05,2
+70021,1021,Late delivery,Escalated to tier 2,P1,2024-08-14,1
+70022,1022,Late delivery,Escalated to tier 2; contact karan.mehta34@rediffmail.com,P3,2024-10-16,3
+70023,1023,App crash,Address updated,P2,2023-12-27,4
+70024,1024,Late delivery,Escalated to tier 2,P3,2023-03-28,2
+70025,1025,Wrong item,Customer asked for refund; contact arjun.gupta48@yahoo.in,P3,2024-02-02,4
+70026,1026,Late delivery,Address updated; contact karan.bose69@yahoo.in,P3,2023-06-20,4
+70027,1027,Wrong item,Call back next week; contact karan.joshi7@outlook.com,P1,2024-05-11,2
+70028,1028,Late delivery,Address updated,P3,2024-10-30,4
+70029,1029,App crash,Address updated; contact karan.singh22@gmail.com,P3,2023-02-01,2
+70030,1030,Wrong item,Customer asked for refund; contact isha.reddy22@rediffmail.com,P3,2025-01-30,4
+70031,1031,Refund not received,Customer asked for refund; contact isha.khan70@gmail.com,P3,2024-03-27,5
+70032,1032,Late delivery,Address updated; contact meera.iyer39@gmail.com,P2,2023-09-27,3
+70033,1033,Refund not received,Address updated,P1,2025-03-05,2
+70034,1034,Late delivery,Escalated to tier 2,P3,2024-10-09,4
+70035,1035,Late delivery,Call back next week,P1,2025-04-04,1
+70036,1036,Wrong item,Escalated to tier 2,P1,2023-11-28,3
+70037,1037,Wrong item,Escalated to tier 2,P3,2024-11-26,1
+70038,1038,Late delivery,Address updated,P2,2025-06-06,2
+70039,1039,Late delivery,Call back next week; contact rohan.iyer98@rediffmail.com,P2,2023-05-26,5

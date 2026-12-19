@@ -1,0 +1,41 @@
+session_id,ip_address,user_agent,landing_page,country,duration_sec,converted
+2768cc625894ac85,218.32.203.56,Mozilla/5.0 (iPhone; CPU iPhone OS 17_0),/pricing,USA,552,False
+34e94bbd8adf88a7,52.67.154.41,Mozilla/5.0 (iPhone; CPU iPhone OS 17_0),/,UAE,515,True
+5fb6317cda09ce18,3.4.175.210,Mozilla/5.0 (Windows NT 10.0),/signup,Singapore,981,True
+16cdd453e6eecaf8,90.109.77.236,Mozilla/5.0 (iPhone; CPU iPhone OS 17_0),/signup,Singapore,180,True
+ed6574e12c13a300,192.200.151.166,Mozilla/5.0 (Windows NT 10.0),/pricing,USA,793,True
+19ca54e675f9caca,68.110.20.237,Mozilla/5.0 (Windows NT 10.0),/signup,UAE,1290,False
+76ce2c3c0e46c371,15.125.44.237,Mozilla/5.0 (iPhone; CPU iPhone OS 17_0),/,USA,1256,True
+3fdaeaf952f5e2da,86.219.139.135,Mozilla/5.0 (Windows NT 10.0),/blog/data-catalogs,India,1019,False
+5b9f5f2dd1aba1b9,94.196.76.46,Mozilla/5.0 (Windows NT 10.0),/signup,Singapore,662,True
+742c5dbf1b6c8334,23.233.4.95,Mozilla/5.0 (Windows NT 10.0),/blog/data-catalogs,UAE,1517,True
+85901ea7a15a4a63,27.105.121.108,Mozilla/5.0 (iPhone; CPU iPhone OS 17_0),/,Singapore,1460,False
+cb1758cde6cb7e13,67.161.201.180,Mozilla/5.0 (Linux; Android 14),/blog/data-catalogs,UAE,930,False
+1c0ededf8847d508,79.237.135.219,Mozilla/5.0 (Windows NT 10.0),/,Singapore,1656,False
+b04ec156b32fa681,25.236.52.206,Mozilla/5.0 (Windows NT 10.0),/,India,129,True
+e065c2cac08ec4db,119.25.86.237,Mozilla/5.0 (Linux; Android 14),/signup,USA,1019,True
+67f50f228eb13979,16.44.143.99,Mozilla/5.0 (Windows NT 10.0),/signup,Singapore,1319,True
+a65995462fa41a2b,208.241.183.197,Mozilla/5.0 (Linux; Android 14),/pricing,Singapore,208,True
+12b165ff145a5e09,139.158.89.126,Mozilla/5.0 (Windows NT 10.0),/,India,479,True
+a9a40e4f4baeed5c,96.202.51.87,Mozilla/5.0 (iPhone; CPU iPhone OS 17_0),/blog/data-catalogs,Singapore,325,False
+94f51f633efa6bf4,208.113.53.240,Mozilla/5.0 (iPhone; CPU iPhone OS 17_0),/pricing,UAE,1529,True
+154fc48a201c52da,13.197.224.188,Mozilla/5.0 (iPhone; CPU iPhone OS 17_0),/pricing,USA,1012,False
+56d91f8cb3a42dc4,44.192.82.188,Mozilla/5.0 (Windows NT 10.0),/,UAE,1219,False
+a7f7fbd40072331d,13.201.251.40,Mozilla/5.0 (Windows NT 10.0),/blog/data-catalogs,India,878,True
+390da0f3c9d36992,24.198.94.95,Mozilla/5.0 (iPhone; CPU iPhone OS 17_0),/blog/data-catalogs,Singapore,915,True
+288212bedc571b67,138.243.120.122,Mozilla/5.0 (iPhone; CPU iPhone OS 17_0),/,USA,1751,True
+ed8ff00eb7c70e24,187.34.44.100,Mozilla/5.0 (Linux; Android 14),/signup,UAE,1757,False
+8a7d7eeddd357269,147.242.19.45,Mozilla/5.0 (iPhone; CPU iPhone OS 17_0),/signup,Singapore,1269,False
+b641b925a43329d1,35.153.226.199,Mozilla/5.0 (iPhone; CPU iPhone OS 17_0),/blog/data-catalogs,USA,1241,True
+080795bfc36eaf00,215.29.127.9,Mozilla/5.0 (iPhone; CPU iPhone OS 17_0),/,UAE,1446,True
+2586da1598f955f2,192.46.145.8,Mozilla/5.0 (iPhone; CPU iPhone OS 17_0),/,Singapore,1751,True
+11027aa9efa12327,97.178.235.65,Mozilla/5.0 (Windows NT 10.0),/signup,UAE,1389,False
+da533d9c4242230e,133.123.29.207,Mozilla/5.0 (Linux; Android 14),/signup,UAE,1397,True
+a932766b041953ff,76.49.241.33,Mozilla/5.0 (Linux; Android 14),/blog/data-catalogs,Singapore,1395,False
+c1513745238d9bc9,50.61.195.136,Mozilla/5.0 (iPhone; CPU iPhone OS 17_0),/signup,India,1786,True
+e0478e4fc94f4ba8,71.107.86.148,Mozilla/5.0 (Windows NT 10.0),/signup,India,268,False
+76796ab05a40aa11,178.176.159.34,Mozilla/5.0 (Windows NT 10.0),/signup,UAE,345,True
+b33847e4950f6a11,187.67.108.188,Mozilla/5.0 (Windows NT 10.0),/pricing,India,753,True
+62bbdabd786d29e0,178.4.154.108,Mozilla/5.0 (Linux; Android 14),/,UAE,1278,True
+7dd3dd90020573fb,141.254.106.177,Mozilla/5.0 (iPhone; CPU iPhone OS 17_0),/blog/data-catalogs,Singapore,8,True
+cd9eccd218328bdf,11.148.184.206,Mozilla/5.0 (Linux; Android 14),/blog/data-catalogs,USA,1515,True

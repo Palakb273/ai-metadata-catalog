@@ -85,6 +85,11 @@ RULES = {
 _LEVEL_RANK = {"Low": 0, "Medium": 1, "High": 2}
 
 
+def rules_enabled() -> bool:
+    """SENSITIVITY_RULES=off disables the floor (used for ablation in evals)."""
+    return os.getenv("SENSITIVITY_RULES", "on").lower() != "off"
+
+
 def rule_verdict(profile: dict) -> tuple[str, str, str] | None:
     """(tag, level, pattern) from the most severe confident pattern, or None."""
     best = None
@@ -98,7 +103,7 @@ def rule_verdict(profile: dict) -> tuple[str, str, str] | None:
 
 def apply_rules(profile: dict, meta: dict) -> dict:
     """Raise the model's classification to the rule's floor; record who decided."""
-    verdict = rule_verdict(profile)
+    verdict = rule_verdict(profile) if rules_enabled() else None
     meta["classified_by"] = "model"
     if verdict is None:
         return meta
