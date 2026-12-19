@@ -1,13 +1,23 @@
 """
 CSV and SQL schema parsing logic.
-Extracts column names, inferred types, and sample values from uploaded data.
+
+CSV: pandas reads the file; every column gets an inferred type, sample
+values and a statistical profile (see profiler.py).
+
+SQL: sqlglot parses real DDL — any number of CREATE TABLE statements, in
+Postgres, MySQL, Snowflake, BigQuery, etc. — and extracts columns, types,
+column comments and foreign-key relationships.
 """
 
 import io
-import re
 import pandas as pd
-import sqlparse
+import sqlglot
+from sqlglot import exp
 
+from profiler import profile_series
+
+
+# ── CSV ────────────────────────────────────────────────────────────────────────
 
 def infer_dtype_label(series: pd.Series) -> str:
     """Map pandas dtype to a human-readable type label."""
@@ -20,7 +30,6 @@ def infer_dtype_label(series: pd.Series) -> str:
         return "Float"
     if pd.api.types.is_datetime64_any_dtype(dtype):
         return "DateTime"
-    # Check if string column might be dates
     if dtype == object:
         sample = series.dropna().head(5)
         try:
@@ -28,7 +37,6 @@ def infer_dtype_label(series: pd.Series) -> str:
             return "DateTime"
         except (ValueError, TypeError):
             pass
-        # Check if it's boolean-like
         unique_vals = set(sample.astype(str).str.lower())
         if unique_vals.issubset({"true", "false", "yes", "no", "0", "1", "t", "f"}):
             return "Boolean"
@@ -36,21 +44,6 @@ def infer_dtype_label(series: pd.Series) -> str:
 
 
 def parse_csv(file_content: bytes, filename: str = "uploaded.csv") -> dict:
-    """
-    Parse a CSV file and extract column metadata.
-
-    Returns:
-        {
-            "schema_name": str,
-            "columns": [
-                {
-                    "column_name": str,
-                    "inferred_type": str,
-                    "sample_values": list
-                }
-            ]
-        }
-    """
     try:
         df = pd.read_csv(io.BytesIO(file_content))
     except Exception as e:
@@ -62,139 +55,176 @@ def parse_csv(file_content: bytes, filename: str = "uploaded.csv") -> dict:
     columns = []
     for col in df.columns:
         sample_values = df[col].dropna().head(5).tolist()
-        # Convert to native Python types for JSON serialization
         sample_values = [
             str(v) if not isinstance(v, (int, float, bool)) else v
             for v in sample_values
         ]
-
         columns.append({
             "column_name": str(col).strip(),
             "inferred_type": infer_dtype_label(df[col]),
             "sample_values": sample_values,
+            "profile": profile_series(df[col]),
         })
 
     schema_name = filename.rsplit(".", 1)[0] if "." in filename else filename
-
-    return {
-        "schema_name": schema_name,
-        "columns": columns,
-    }
+    return {"schema_name": schema_name, "columns": columns, "tables": [schema_name], "relationships": []}
 
 
-def parse_sql(sql_text: str) -> dict:
+# ── SQL ────────────────────────────────────────────────────────────────────────
+
+DIALECTS = [None, "postgres", "mysql", "snowflake", "bigquery", "tsql"]
+
+_TYPE_GROUPS = [
+    ("Integer", exp.DataType.INTEGER_TYPES | {
+        exp.DataType.Type.SERIAL, exp.DataType.Type.BIGSERIAL, exp.DataType.Type.SMALLSERIAL}),
+    ("Float", exp.DataType.REAL_TYPES),
+    ("DateTime", exp.DataType.TEMPORAL_TYPES),
+    ("String", exp.DataType.TEXT_TYPES),
+]
+
+
+def _type_label(dtype: exp.DataType | None) -> str:
+    if dtype is None:
+        return "Unknown"
+    t = dtype.this
+    if t == exp.DataType.Type.BOOLEAN:
+        return "Boolean"
+    if t == exp.DataType.Type.UUID:
+        return "UUID"
+    if t in (exp.DataType.Type.JSON, exp.DataType.Type.JSONB):
+        return "JSON"
+    for label, group in _TYPE_GROUPS:
+        if t in group:
+            return label
+    if t == exp.DataType.Type.USERDEFINED:
+        # Vendor types a dialect doesn't know (e.g. SERIAL under generic SQL).
+        name = str(dtype.args.get("kind") or "").upper()
+        for label, words in _KEYWORD_FALLBACK:
+            if any(w in name for w in words):
+                return label
+        return name or "Unknown"
+    return dtype.sql()
+
+
+_KEYWORD_FALLBACK = [
+    ("Integer", ("SERIAL", "INT")),
+    ("Float", ("NUMBER", "MONEY", "DEC")),
+    ("DateTime", ("DATE", "TIME")),
+    ("String", ("CHAR", "TEXT", "STRING")),
+]
+
+
+def _parse_statements(sql_text: str, dialect: str | None):
     """
-    Parse a SQL CREATE TABLE statement and extract column metadata.
+    Try the requested dialect, else each known dialect in turn.
 
-    Returns:
-        {
-            "schema_name": str,
-            "columns": [
-                {
-                    "column_name": str,
-                    "inferred_type": str,
-                    "sample_values": []
-                }
-            ]
-        }
+    sqlglot doesn't always raise on syntax it doesn't know: it may fall back
+    to an opaque exp.Command. So a dialect only "wins" if it yields at least
+    one CREATE statement and no Command fallbacks.
+    """
+    candidates = [dialect] if dialect else DIALECTS
+    last_error = "no dialect produced CREATE TABLE statements"
+    for d in candidates:
+        try:
+            statements = [s for s in sqlglot.parse(sql_text, read=d) if s is not None]
+        except sqlglot.errors.ParseError as e:
+            last_error = e
+            continue
+        if any(isinstance(s, exp.Create) for s in statements) and not any(
+            isinstance(s, exp.Command) for s in statements
+        ):
+            return statements
+    raise ValueError(f"Could not parse SQL: {last_error}")
+
+
+def parse_sql(sql_text: str, dialect: str | None = None) -> dict:
+    """
+    Parse one or more CREATE TABLE statements.
+
+    Returns schema_name, a flat column list (prefixed "table.column" when
+    there is more than one table), the table names, and FK relationships.
     """
     if not sql_text or not sql_text.strip():
         raise ValueError("SQL schema text is empty")
 
-    # Normalize the SQL text
-    sql_text = sql_text.strip()
+    statements = _parse_statements(sql_text.strip(), dialect)
+    creates = [s for s in statements if isinstance(s, exp.Create) and s.kind == "TABLE"]
+    if not creates:
+        raise ValueError("No CREATE TABLE statements found in the SQL schema")
 
-    # Extract table name
-    table_match = re.search(
-        r'CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?[`"\[]?(\w+)[`"\]]?',
-        sql_text,
-        re.IGNORECASE,
-    )
-    schema_name = table_match.group(1) if table_match else "unknown_table"
+    tables, raw_columns, relationships = [], [], []
 
-    # Extract the content between parentheses
-    paren_match = re.search(r'\((.*)\)', sql_text, re.DOTALL)
-    if not paren_match:
-        raise ValueError("Could not find column definitions in the SQL schema")
+    for create in creates:
+        schema = create.this  # exp.Schema: table + column defs + constraints
+        table = schema.this.name
+        tables.append(table)
 
-    columns_text = paren_match.group(1)
+        # Named constraints ("CONSTRAINT fk FOREIGN KEY ...") wrap the real node.
+        items = []
+        for e in schema.expressions:
+            items.extend(e.expressions if isinstance(e, exp.Constraint) else [e])
 
-    # Split by commas, but be careful with nested parentheses
+        for col in items:
+            if isinstance(col, exp.ColumnDef):
+                comment, flags = None, []
+                for c in col.constraints:
+                    kind = c.kind
+                    if isinstance(kind, exp.CommentColumnConstraint):
+                        comment = kind.this.name
+                    elif isinstance(kind, exp.PrimaryKeyColumnConstraint):
+                        flags.append("primary_key")
+                    elif isinstance(kind, exp.NotNullColumnConstraint):
+                        flags.append("not_null")
+                    elif isinstance(kind, exp.UniqueColumnConstraint):
+                        flags.append("unique")
+                    elif isinstance(kind, exp.Reference):
+                        ref_schema = kind.this
+                        to_cols = [e.name for e in ref_schema.expressions] or ["id"]
+                        relationships.append({
+                            "from_table": table, "from_column": col.name,
+                            "to_table": ref_schema.this.name, "to_column": to_cols[0],
+                        })
+                raw_columns.append({
+                    "table": table,
+                    "name": col.name,
+                    "inferred_type": _type_label(col.args.get("kind")),
+                    "declared_type": col.args["kind"].sql() if col.args.get("kind") else None,
+                    "comment": comment,
+                    "constraints": flags,
+                })
+            elif isinstance(col, exp.ForeignKey):
+                ref = col.args.get("reference")
+                if ref is None:
+                    continue
+                ref_schema = ref.this
+                to_cols = [e.name for e in ref_schema.expressions]
+                for i, from_col in enumerate(e.name for e in col.expressions):
+                    relationships.append({
+                        "from_table": table, "from_column": from_col,
+                        "to_table": ref_schema.this.name,
+                        "to_column": to_cols[i] if i < len(to_cols) else (to_cols[0] if to_cols else "id"),
+                    })
+
+    multi = len(tables) > 1
     columns = []
-    depth = 0
-    current = []
-    for char in columns_text:
-        if char == '(':
-            depth += 1
-            current.append(char)
-        elif char == ')':
-            depth -= 1
-            current.append(char)
-        elif char == ',' and depth == 0:
-            columns.append(''.join(current).strip())
-            current = []
-        else:
-            current.append(char)
-    if current:
-        columns.append(''.join(current).strip())
+    for c in raw_columns:
+        profile = {"declared_type": c["declared_type"], "constraints": c["constraints"]}
+        if c["comment"]:
+            profile["comment"] = c["comment"]
+        columns.append({
+            "column_name": f'{c["table"]}.{c["name"]}' if multi else c["name"],
+            "table": c["table"],
+            "inferred_type": c["inferred_type"],
+            "sample_values": [],
+            "profile": profile,
+        })
 
-    # Parse each column definition
-    result_columns = []
-    skip_keywords = {
-        'PRIMARY', 'FOREIGN', 'UNIQUE', 'INDEX', 'KEY',
-        'CONSTRAINT', 'CHECK', 'REFERENCES',
-    }
-
-    for col_def in columns:
-        col_def = col_def.strip()
-        if not col_def:
-            continue
-
-        # Skip constraint definitions
-        first_word = col_def.split()[0].upper().strip('`"[]')
-        if first_word in skip_keywords:
-            continue
-
-        # Extract column name and type
-        col_match = re.match(
-            r'[`"\[]?(\w+)[`"\]]?\s+(\w[\w\s()]*?)(?:\s+(?:NOT|NULL|DEFAULT|PRIMARY|UNIQUE|AUTO|REFERENCES|CHECK|CONSTRAINT).*)?$',
-            col_def,
-            re.IGNORECASE,
-        )
-
-        if col_match:
-            col_name = col_match.group(1)
-            col_type = col_match.group(2).strip()
-
-            # Map SQL types to readable labels
-            type_upper = col_type.upper()
-            if any(t in type_upper for t in ['INT', 'SERIAL', 'BIGINT', 'SMALLINT']):
-                inferred = "Integer"
-            elif any(t in type_upper for t in ['FLOAT', 'DOUBLE', 'DECIMAL', 'NUMERIC', 'REAL']):
-                inferred = "Float"
-            elif any(t in type_upper for t in ['BOOL']):
-                inferred = "Boolean"
-            elif any(t in type_upper for t in ['DATE', 'TIME', 'TIMESTAMP']):
-                inferred = "DateTime"
-            elif any(t in type_upper for t in ['UUID']):
-                inferred = "UUID"
-            elif any(t in type_upper for t in ['JSON', 'JSONB']):
-                inferred = "JSON"
-            elif any(t in type_upper for t in ['TEXT', 'VARCHAR', 'CHAR', 'STRING']):
-                inferred = "String"
-            else:
-                inferred = col_type
-
-            result_columns.append({
-                "column_name": col_name,
-                "inferred_type": inferred,
-                "sample_values": [],
-            })
-
-    if not result_columns:
+    if not columns:
         raise ValueError("No columns could be extracted from the SQL schema")
 
     return {
-        "schema_name": schema_name,
-        "columns": result_columns,
+        "schema_name": tables[0] if not multi else f"{tables[0]} + {len(tables) - 1} more",
+        "columns": columns,
+        "tables": tables,
+        "relationships": relationships,
     }

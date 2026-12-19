@@ -32,6 +32,8 @@ export default function History() {
         metadata: entry.metadata,
         schemaName: entry.schema_name,
         rawSchema: entry.raw_schema,
+        relationships: entry.relationships || [],
+        catalogId: entry.id,
       },
     })
   }

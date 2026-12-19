@@ -1,12 +1,17 @@
 """
 MongoDB Atlas client and helper functions for catalog operations.
+
+The database is optional: with no MONGODB_URI the app still runs (catalogs
+aren't saved, chat memory is kept in-process), which keeps local dev and
+tests free of external services.
 """
 
 import os
 from datetime import datetime, timezone
 from uuid import uuid4
-from pymongo import MongoClient, DESCENDING
+
 from dotenv import load_dotenv
+from pymongo import DESCENDING, MongoClient
 
 try:
     import certifi
@@ -16,42 +21,46 @@ except ImportError:
 
 load_dotenv()
 
-MONGODB_URI = os.getenv("MONGODB_URI")
-
 _client: MongoClient | None = None
 
 
+def mongo_enabled() -> bool:
+    return bool(os.getenv("MONGODB_URI"))
+
+
 def get_db():
-    """Returns the MongoDB database instance, lazily connecting on first call."""
+    """Returns the database, lazily connecting on first call; None if not configured."""
     global _client
+    if not mongo_enabled():
+        return None
     if _client is None:
-        kwargs={
-            "tls":True,
-            "tlsAllowInvalidCertificates": True,
-        }
+        # NOTE: tlsAllowInvalidCertificates is a temporary workaround for the
+        # Render SSL handshake error; removing it is tracked in Phase 1.
+        kwargs = {"tls": True, "tlsAllowInvalidCertificates": True}
         if ca:
-            kwargs["tlsCAFile"]=ca
-        _client = MongoClient(MONGODB_URI, **kwargs)
+            kwargs["tlsCAFile"] = ca
+        _client = MongoClient(os.getenv("MONGODB_URI"), **kwargs)
     return _client["metadata_catalog"]
 
 
-def get_catalog_collection():
-    """Returns the catalog_entries collection."""
-    return get_db()["catalog_entries"]
+def get_collection(name: str):
+    db = get_db()
+    return db[name] if db is not None else None
 
 
-def save_catalog_entry(user_id: str, schema_name: str, raw_schema: list, metadata: list) -> dict:
-    """
-    Save a catalog entry to MongoDB.
-    Returns the inserted document (without the internal _id).
-    """
-    collection = get_catalog_collection()
+def save_catalog_entry(user_id: str, schema_name: str, raw_schema: list, metadata: list,
+                       relationships: list | None = None) -> dict | None:
+    """Save a catalog entry. Returns the saved document, or None if no database."""
+    collection = get_collection("catalog_entries")
+    if collection is None:
+        return None
     doc = {
         "id": str(uuid4()),
         "user_id": user_id,
         "schema_name": schema_name,
         "raw_schema": raw_schema,
         "metadata": metadata,
+        "relationships": relationships or [],
         "created_at": datetime.now(timezone.utc).isoformat(),
     }
     collection.insert_one(doc)
@@ -60,12 +69,8 @@ def save_catalog_entry(user_id: str, schema_name: str, raw_schema: list, metadat
 
 
 def get_user_history(user_id: str) -> list:
-    """
-    Retrieve all catalog entries for a specific user, ordered by creation date descending.
-    """
-    collection = get_catalog_collection()
-    cursor = (
-        collection.find({"user_id": user_id}, {"_id": 0})
-        .sort("created_at", DESCENDING)
-    )
+    collection = get_collection("catalog_entries")
+    if collection is None:
+        return []
+    cursor = collection.find({"user_id": user_id}, {"_id": 0}).sort("created_at", DESCENDING)
     return list(cursor)

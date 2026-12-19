@@ -1,7 +1,8 @@
 import axios from 'axios'
 import { getUserId } from './userId'
 
-const API_BASE = "https://ai-metadata-catalog.onrender.com"
+// Local dev: set VITE_API_URL=http://localhost:8000 in frontend/.env.local
+const API_BASE = import.meta.env.VITE_API_URL || "https://ai-metadata-catalog.onrender.com"
 
 const api = axios.create({
   baseURL: API_BASE,
@@ -54,10 +55,11 @@ export async function uploadSQL(sqlText, schemaName) {
 /**
  * Generate AI metadata for parsed columns.
  */
-export async function generateMetadata(schemaName, columns) {
+export async function generateMetadata(schemaName, columns, relationships = []) {
   const response = await api.post('/generate-metadata', {
     schema_name: schemaName,
     columns: columns,
+    relationships: relationships,
   })
   return response.data
 }
@@ -65,11 +67,12 @@ export async function generateMetadata(schemaName, columns) {
 /**
  * Send a chat message about the metadata.
  */
-export async function sendChatMessage(message, metadata, sessionId) {
+export async function sendChatMessage(message, metadata, sessionId, catalogId) {
   const response = await api.post('/chat', {
     message: message,
     metadata: metadata,
     session_id: sessionId || null,
+    catalog_id: catalogId || null,
   })
   return response.data
 }

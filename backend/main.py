@@ -15,7 +15,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 from parser import parse_csv, parse_sql
-from agent import generate_column_metadata, chat_with_metadata, clear_chat_memory
+from agent import generate_column_metadata, chat_with_metadata, clear_chat_memory, index_catalog
 from mongo_client import save_catalog_entry, get_user_history
 
 # ── App Setup ──────────────────────────────────────────────────────────────────
@@ -23,7 +23,7 @@ from mongo_client import save_catalog_entry, get_user_history
 app = FastAPI(
     title="AI Metadata Catalog Assistant",
     description="Analyze datasets and generate AI-powered metadata catalogs",
-    version="1.0.0",
+    version="2.0.0",
 )
 
 app.add_middleware(
@@ -53,17 +53,20 @@ def get_user_id(request: Request) -> str:
 class SQLSchemaRequest(BaseModel):
     sql_text: str
     schema_name: Optional[str] = None
+    dialect: Optional[str] = None  # postgres, mysql, snowflake, ... ; auto-detected if omitted
 
 
 class GenerateMetadataRequest(BaseModel):
     schema_name: str
     columns: list
+    relationships: list = []
 
 
 class ChatRequest(BaseModel):
     message: str
     metadata: list
     session_id: Optional[str] = None
+    catalog_id: Optional[str] = None  # enables Atlas Vector Search for saved catalogs
 
 
 # ── Routes ─────────────────────────────────────────────────────────────────────
@@ -114,7 +117,7 @@ async def upload_sql(
     get_user_id(request)  # Validate user_id is present
 
     try:
-        result = parse_sql(body.sql_text)
+        result = parse_sql(body.sql_text, body.dialect)
 
         if body.schema_name:
             result["schema_name"] = body.schema_name
@@ -151,7 +154,10 @@ async def generate_metadata(
                 schema_name=body.schema_name,
                 raw_schema=body.columns,
                 metadata=metadata,
+                relationships=body.relationships,
             )
+            if saved:
+                index_catalog(saved["id"], user_id, metadata)
         except Exception as db_error:
             # Log but don't fail — metadata was still generated
             print(f"Warning: Failed to save to MongoDB: {db_error}")
@@ -160,6 +166,8 @@ async def generate_metadata(
         return {
             "schema_name": body.schema_name,
             "metadata": metadata,
+            "relationships": body.relationships,
+            "catalog_id": saved["id"] if saved else None,
             "saved": saved is not None,
         }
     except Exception as e:
@@ -175,7 +183,7 @@ async def chat(
     Chat with the AI about the dataset metadata.
     Uses conversation memory for multi-turn interactions.
     """
-    get_user_id(request)  # Validate user_id is present
+    user_id = get_user_id(request)
 
     if not body.message.strip():
         raise HTTPException(status_code=400, detail="Message cannot be empty")
@@ -183,16 +191,14 @@ async def chat(
     session_id = body.session_id or str(uuid.uuid4())
 
     try:
-        response = await chat_with_metadata(
+        result = await chat_with_metadata(
             message=body.message,
             metadata=body.metadata,
             session_id=session_id,
+            user_id=user_id,
+            catalog_id=body.catalog_id,
         )
-
-        return {
-            "response": response,
-            "session_id": session_id,
-        }
+        return {**result, "session_id": session_id}
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Chat failed: {str(e)}")
 
@@ -203,8 +209,7 @@ async def clear_chat(
     request: Request,
 ):
     """Clear chat memory for a specific session."""
-    get_user_id(request)
-    clear_chat_memory(session_id)
+    clear_chat_memory(session_id, get_user_id(request))
     return {"message": "Chat memory cleared"}
 
 

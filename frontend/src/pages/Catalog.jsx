@@ -9,6 +9,8 @@ export default function Catalog() {
   const navigate = useNavigate()
   const [metadata, setMetadata] = useState(location.state?.metadata || [])
   const [schemaName, setSchemaName] = useState(location.state?.schemaName || '')
+  const relationships = location.state?.relationships || []
+  const catalogId = location.state?.catalogId || null
   const [filterType, setFilterType] = useState('All')
   const [filterSensitivity, setFilterSensitivity] = useState('All')
   const [searchQuery, setSearchQuery] = useState('')
@@ -218,9 +220,27 @@ export default function Catalog() {
           </div>
         )}
 
+        {/* Relationships (from SQL foreign keys) */}
+        {relationships.length > 0 && (
+          <div className="mt-8 bg-white rounded-2xl border border-surface-200 p-5" id="relationships">
+            <h3 className="text-sm font-semibold text-surface-800 mb-3">
+              Table relationships ({relationships.length})
+            </h3>
+            <ul className="space-y-2">
+              {relationships.map((r, i) => (
+                <li key={i} className="flex flex-wrap items-center gap-2 text-sm font-mono">
+                  <span className="px-2 py-0.5 rounded bg-surface-100 text-surface-700">{r.from_table}.{r.from_column}</span>
+                  <span className="text-surface-400" aria-label="references">→</span>
+                  <span className="px-2 py-0.5 rounded bg-primary-50 text-primary-700">{r.to_table}.{r.to_column}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
         {/* Chat Panel */}
         <div className="mt-8">
-          <ChatPanel metadata={metadata} />
+          <ChatPanel metadata={metadata} catalogId={catalogId} />
         </div>
       </div>
     </div>
