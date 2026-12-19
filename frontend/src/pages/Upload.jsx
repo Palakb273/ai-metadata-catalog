@@ -1,6 +1,7 @@
 import { useState, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { uploadCSV, uploadSQL, connectPostgres, generateMetadata } from '../lib/api'
+import { rememberConnection } from '../lib/dbSession'
 import Spinner from '../components/Spinner'
 
 export default function Upload() {
@@ -67,7 +68,8 @@ export default function Upload() {
         setStatusMessage('Reading live schema (read-only)...')
         const tables = dbTables.split(',').map((t) => t.trim()).filter(Boolean)
         parsed = await connectPostgres(dsn.trim(), dbSchema.trim(), tables)
-        setDsn('') // don't keep the credentials in page state longer than needed
+        rememberConnection(dsn.trim(), dbSchema.trim()) // in memory only, for the SQL agent
+        setDsn('')
       } else {
         parsed = await uploadSQL(sqlText, schemaName)
       }

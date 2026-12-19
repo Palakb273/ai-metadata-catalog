@@ -19,7 +19,9 @@ load_dotenv()
 
 from parser import parse_csv, parse_sql
 from agent import generate_column_metadata, chat_with_metadata, clear_chat_memory, index_catalog
+from agent import llm as agent_llm
 import review
+import sql_agent
 from connectors import postgres
 from fastapi.concurrency import run_in_threadpool
 from mongo_client import (add_review_example, get_catalog, get_user_history, mongo_enabled,
@@ -67,6 +69,15 @@ class PostgresConnectRequest(BaseModel):
     db_schema: str = "public"
     tables: Optional[list[str]] = None
     sample_rows: int = 200
+
+
+class AgentQueryRequest(BaseModel):
+    question: str
+    dsn: str                      # used for this request only; never stored or logged
+    db_schema: str = "public"
+    catalog_id: Optional[str] = None
+    metadata: list = []
+    relationships: list = []
 
 
 class GenerateMetadataRequest(BaseModel):
@@ -278,6 +289,43 @@ def _own_catalog(user_id: str, catalog_id: str) -> dict:
     if catalog is None:
         raise HTTPException(status_code=404, detail="Catalog not found")
     return catalog
+
+
+@app.post("/agent/sql")
+async def agent_sql(request: Request, body: AgentQueryRequest):
+    """
+    Answer a question about a connected database. The model writes SQL, the
+    guard checks it against the catalog's sensitivity tags, and it runs read-only.
+    """
+    user_id = get_user_id(request)
+    rate_limit(user_id, "agent")
+    question = body.question.strip()
+    if not question or len(question) > MAX_CHAT_CHARS:
+        raise HTTPException(status_code=400, detail="Ask a question (up to %d characters)" % MAX_CHAT_CHARS)
+    metadata, relationships = body.metadata, body.relationships
+    # A saved catalog is the source of truth for sensitivity tags, including reviewer corrections.
+    if body.catalog_id and mongo_enabled():
+        saved = get_catalog(user_id, body.catalog_id)
+        if saved is None:
+            raise HTTPException(status_code=404, detail="Catalog not found")
+        metadata, relationships = saved["metadata"], saved.get("relationships", [])
+    try:
+        postgres.check_host(body.dsn)
+    except postgres.ConnectorError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+    async def execute(sql: str) -> dict:
+        # psycopg blocks; keep it off the event loop.
+        return await run_in_threadpool(postgres.run_query, body.dsn, sql, body.db_schema)
+
+    try:
+        with usage.track() as u:
+            result = await sql_agent.answer(question, metadata, relationships, execute, agent_llm)
+        return {**result, "usage": u.as_dict()}
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        raise server_error("SQL agent", e)
 
 
 @app.get("/catalogs/{catalog_id}/review-queue")
