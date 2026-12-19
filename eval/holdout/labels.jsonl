@@ -1,0 +1,29 @@
+{"table": "loan_applications", "column": "application_id", "data_type_tag": "ID", "sensitivity_tags": ["Internal"], "sensitivity_level": "Low"}
+{"table": "loan_applications", "column": "applicant_name", "data_type_tag": "Text", "sensitivity_tags": ["PII"], "sensitivity_level": "High"}
+{"table": "loan_applications", "column": "applicant_pan", "data_type_tag": "ID", "sensitivity_tags": ["PII", "Financial"], "sensitivity_level": "High"}
+{"table": "loan_applications", "column": "monthly_income", "data_type_tag": "Numeric", "sensitivity_tags": ["Financial"], "sensitivity_level": "High"}
+{"table": "loan_applications", "column": "cibil_score", "data_type_tag": "Numeric", "sensitivity_tags": ["Financial"], "sensitivity_level": "High"}
+{"table": "loan_applications", "column": "loan_amount", "data_type_tag": "Numeric", "sensitivity_tags": ["Financial"], "sensitivity_level": "Medium"}
+{"table": "loan_applications", "column": "tenure_months", "data_type_tag": "Categorical", "sensitivity_tags": ["Internal"], "sensitivity_level": "Low"}
+{"table": "loan_applications", "column": "application_status", "data_type_tag": "Categorical", "sensitivity_tags": ["Internal"], "sensitivity_level": "Low"}
+{"table": "telecom_subscribers", "column": "subscriber_id", "data_type_tag": "ID", "sensitivity_tags": ["Internal"], "sensitivity_level": "Low"}
+{"table": "telecom_subscribers", "column": "msisdn", "data_type_tag": "Text", "sensitivity_tags": ["PII"], "sensitivity_level": "High"}
+{"table": "telecom_subscribers", "column": "imei", "data_type_tag": "ID", "sensitivity_tags": ["PII"], "sensitivity_level": "High"}
+{"table": "telecom_subscribers", "column": "circle", "data_type_tag": "Categorical", "sensitivity_tags": ["Internal", "PII"], "sensitivity_level": "Low"}
+{"table": "telecom_subscribers", "column": "plan_name", "data_type_tag": "Categorical", "sensitivity_tags": ["Public"], "sensitivity_level": "Low"}
+{"table": "telecom_subscribers", "column": "data_used_gb", "data_type_tag": "Numeric", "sensitivity_tags": ["Internal"], "sensitivity_level": "Low"}
+{"table": "telecom_subscribers", "column": "activation_date", "data_type_tag": "DateTime", "sensitivity_tags": ["Internal"], "sensitivity_level": "Low"}
+{"table": "students", "column": "roll_no", "data_type_tag": "ID", "sensitivity_tags": ["Internal", "PII"], "sensitivity_level": "Low"}
+{"table": "students", "column": "student_name", "data_type_tag": "Text", "sensitivity_tags": ["PII"], "sensitivity_level": "High"}
+{"table": "students", "column": "guardian_phone", "data_type_tag": "Text", "sensitivity_tags": ["PII"], "sensitivity_level": "High"}
+{"table": "students", "column": "cgpa", "data_type_tag": "Numeric", "sensitivity_tags": ["PII", "Internal"], "sensitivity_level": "Medium"}
+{"table": "students", "column": "disability_status", "data_type_tag": "Categorical", "sensitivity_tags": ["Health"], "sensitivity_level": "High"}
+{"table": "students", "column": "branch", "data_type_tag": "Categorical", "sensitivity_tags": ["Internal"], "sensitivity_level": "Low"}
+{"table": "students", "column": "hostel_resident", "data_type_tag": "Boolean", "sensitivity_tags": ["Internal", "PII"], "sensitivity_level": "Low"}
+{"table": "shipments", "column": "awb_number", "data_type_tag": "ID", "sensitivity_tags": ["Internal"], "sensitivity_level": "Low"}
+{"table": "shipments", "column": "consignee_name", "data_type_tag": "Text", "sensitivity_tags": ["PII"], "sensitivity_level": "High"}
+{"table": "shipments", "column": "delivery_address", "data_type_tag": "Text", "sensitivity_tags": ["PII"], "sensitivity_level": "High"}
+{"table": "shipments", "column": "weight_kg", "data_type_tag": "Numeric", "sensitivity_tags": ["Internal"], "sensitivity_level": "Low"}
+{"table": "shipments", "column": "cod_amount", "data_type_tag": "Numeric", "sensitivity_tags": ["Financial"], "sensitivity_level": "Medium"}
+{"table": "shipments", "column": "courier_partner", "data_type_tag": "Categorical", "sensitivity_tags": ["Internal", "Public"], "sensitivity_level": "Low"}
+{"table": "shipments", "column": "delivered_at", "data_type_tag": "DateTime", "sensitivity_tags": ["Internal"], "sensitivity_level": "Low"}

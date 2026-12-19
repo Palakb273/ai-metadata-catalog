@@ -59,6 +59,20 @@ Retrieval runs on MongoDB Atlas Vector Search for saved catalogs when enabled, a
 
 ---
 
+## Evaluation
+
+Measured on a labelled benchmark of 66 columns across 8 tables, with a separate held-out set ([details](eval/README.md)):
+
+| | High-sensitivity recall | Sensitivity tag accuracy | Level accuracy |
+|---|---|---|---|
+| Shipped configuration | **1.000** | 0.985 | 0.924 |
+
+- Stating the sensitivity policy in the prompt removed the dangerous misses (health data marked Medium) found in the first evaluation run.
+- Masking sample values before LLM calls kept every metric within run-to-run noise of sending raw values.
+- Every LLM call records tokens and latency; each catalog response includes its usage.
+
+---
+
 ## Design decisions
 
 **Batching the chain per table, not per column.** The first version ran the chain once per column: 3–4 LLM calls each. A live test against Groq's free tier (10 requests/minute) took 83 seconds for a 10-column CSV and still lost columns to rate-limit errors. Running each step over a whole table brought it to about 4 calls per table: the same CSV now takes about 29 seconds with no failures, and the model sees the full table as context. Retries wait for the provider's `retry-after` hint.
@@ -195,7 +209,9 @@ backend/
   security.py          CORS origins, input limits, rate limits, safe errors
   mongo_client.py      Optional MongoDB access
   scripts/             Atlas vector index setup
+  usage.py             Per-request token and latency tracking
   tests/               pytest suite with fake LLM and embedder
+eval/                  Labelled benchmark, labelling guide, harness, results
 frontend/src/
   pages/               Upload, Catalog (with relationships panel), History
   components/          ChatPanel (source chips), ColumnCard (verification status), Table
@@ -207,5 +223,5 @@ frontend/src/
 ## Roadmap
 
 - **Engineering:** user accounts and login
-- **Evaluation:** a hand-labelled benchmark of columns with per-class precision/recall gated in CI; tracing of cost and latency per catalog
+- **Evaluation:** held-out results, repeated runs with averages, model comparison
 - **Deployment:** live Postgres/MySQL connectors, a tool-calling agent with guarded text-to-SQL, DPDP/GDPR exposure reports, dbt and OpenMetadata exports, an MCP server

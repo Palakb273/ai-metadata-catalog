@@ -7,6 +7,8 @@ Uses MongoDB Atlas for storage and a simple UUID-based user identification.
 import logging
 import os
 import uuid
+
+import usage
 from typing import Optional
 from fastapi import FastAPI, UploadFile, File, Form, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -152,7 +154,8 @@ async def generate_metadata(
 
     try:
         # Generate metadata using the LLM agent
-        metadata = await generate_column_metadata(body.columns)
+        with usage.track() as llm_usage:
+            metadata = await generate_column_metadata(body.columns)
 
         # Save to MongoDB
         try:
@@ -175,6 +178,7 @@ async def generate_metadata(
             "metadata": metadata,
             "relationships": body.relationships,
             "catalog_id": saved["id"] if saved else None,
+            "usage": llm_usage.as_dict(),
             "saved": saved is not None,
         }
     except Exception as e:

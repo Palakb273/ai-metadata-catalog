@@ -1,0 +1,41 @@
+visit_id,patient_name,abha_id,blood_group,diagnosis,prescribed_medicine,visit_date,doctor_id,consultation_fee
+300,Meera Iyer,32-7643-8007-9442,O-,Type 2 diabetes,Paracetamol 650mg,2024-11-16,DR197,614.0
+301,Neha Singh,51-5064-1111-5272,AB+,Hypertension,Paracetamol 650mg,2025-02-10,DR373,1922.0
+302,Ananya Joshi,83-1187-5285-6890,B-,Type 2 diabetes,Metformin 500mg,2024-04-21,DR414,572.0
+303,Meera Nair,49-2923-5833-7021,B-,Hypertension,Amlodipine 5mg,2024-05-04,DR256,1073.0
+304,Aditya Khan,63-9998-8714-9806,B-,Hypertension,Metformin 500mg,2024-06-22,DR557,1198.0
+305,Rohan Mehta,82-2838-2011-9972,B-,Viral fever,Amlodipine 5mg,2023-06-18,DR435,1753.0
+306,Karan Mehta,97-4365-9008-2489,AB-,Type 2 diabetes,Paracetamol 650mg,2023-05-16,DR625,1006.0
+307,Aditya Sharma,81-8575-6049-1356,AB+,Asthma,Metformin 500mg,2025-02-02,DR323,1283.0
+308,Riya Das,54-2044-9866-1987,A-,Migraine,Metformin 500mg,2023-10-21,DR518,606.0
+309,Neha Bose,92-7887-7135-7266,AB-,Migraine,Paracetamol 650mg,2023-03-24,DR799,1939.0
+310,Isha Gupta,93-6697-2943-3924,AB+,Viral fever,Amlodipine 5mg,2025-01-15,DR328,1719.0
+311,Riya Reddy,69-9920-7948-9715,AB+,Hypertension,Amlodipine 5mg,2024-04-16,DR454,564.0
+312,Vikram Patel,24-1527-7868-1256,B-,Hypertension,Metformin 500mg,2023-04-14,DR708,357.0
+313,Aditya Bose,16-5009-1724-7590,AB-,Hypertension,Amlodipine 5mg,2025-02-11,DR984,1619.0
+314,Neha Nair,47-4836-6224-6253,B-,Asthma,Amlodipine 5mg,2024-11-07,DR633,676.0
+315,Ananya Reddy,17-3869-7999-9120,A+,Asthma,Paracetamol 650mg,2025-03-15,DR637,842.0
+316,Priya Das,29-5913-7167-4012,AB-,Hypertension,Amlodipine 5mg,2023-11-04,DR978,1503.0
+317,Karan Sharma,81-7761-7824-9683,B+,Migraine,Amlodipine 5mg,2023-09-19,DR308,861.0
+318,Arjun Singh,57-2514-9775-4120,A+,Asthma,Paracetamol 650mg,2024-11-20,DR719,1325.0
+319,Arjun Iyer,85-4555-8854-4422,O-,Asthma,Metformin 500mg,2023-08-05,DR294,1936.0
+320,Arjun Patel,71-4974-4350-7498,B-,Viral fever,Salbutamol inhaler,2025-03-05,DR389,947.0
+321,Isha Bose,55-6053-5285-6892,AB-,Migraine,Metformin 500mg,2025-04-02,DR839,1098.0
+322,Rohan Iyer,57-6126-7781-1749,B-,Hypertension,Metformin 500mg,2023-09-25,DR666,1889.0
+323,Aditya Patel,63-5836-3497-4214,O-,Hypertension,Paracetamol 650mg,2024-08-06,DR953,718.0
+324,Isha Bose,97-6530-5216-9005,AB-,Migraine,Amlodipine 5mg,2025-01-20,DR914,899.0
+325,Neha Patel,79-9000-4015-9882,A+,Viral fever,Metformin 500mg,2025-05-09,DR967,426.0
+326,Meera Sharma,10-7756-3252-4791,A-,Hypertension,Metformin 500mg,2023-08-12,DR617,1075.0
+327,Riya Joshi,91-8916-8993-1257,A+,Viral fever,Paracetamol 650mg,2023-01-13,DR117,1200.0
+328,Ananya Nair,46-1280-9228-8054,B+,Type 2 diabetes,Metformin 500mg,2024-06-20,DR252,710.0
+329,Aditya Nair,42-6807-5379-7502,A-,Asthma,Paracetamol 650mg,2024-04-15,DR678,713.0
+330,Sahil Iyer,48-2320-1519-2531,AB+,Migraine,Paracetamol 650mg,2024-07-19,DR587,395.0
+331,Riya Patel,31-2354-9189-8109,O-,Viral fever,Metformin 500mg,2024-06-24,DR143,691.0
+332,Sahil Joshi,70-5441-1762-2218,O+,Viral fever,Metformin 500mg,2023-07-03,DR970,835.0
+333,Vikram Joshi,28-7525-2260-5903,B+,Viral fever,Amlodipine 5mg,2024-08-03,DR954,1744.0
+334,Meera Nair,52-7288-3292-2284,O-,Type 2 diabetes,Metformin 500mg,2024-03-23,DR337,1726.0
+335,Rohan Joshi,88-7499-6347-1485,O+,Migraine,Paracetamol 650mg,2023-08-22,DR464,1240.0
+336,Priya Das,33-7227-2404-5839,B-,Type 2 diabetes,Metformin 500mg,2023-10-02,DR257,946.0
+337,Meera Gupta,59-6188-6909-2745,A-,Type 2 diabetes,Salbutamol inhaler,2024-03-31,DR468,1594.0
+338,Arjun Gupta,21-4070-8061-8353,AB+,Type 2 diabetes,Metformin 500mg,2023-04-02,DR462,1242.0
+339,Aditya Joshi,51-7311-1202-5781,AB+,Migraine,Metformin 500mg,2025-01-12,DR672,1839.0

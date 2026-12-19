@@ -9,6 +9,7 @@ import asyncio
 import json
 import os
 import re
+import time
 from typing import Type, TypeVar
 
 import groq
@@ -18,6 +19,7 @@ from langchain_groq import ChatGroq
 from pydantic import BaseModel
 
 import memory
+import usage
 import rag
 from mongo_client import get_collection
 from pipeline import generate_catalog
@@ -47,19 +49,33 @@ async def _with_backoff(make_call):
         try:
             return await make_call()
         except groq.RateLimitError as e:
-            if attempt == MAX_ATTEMPTS:
+            # A per-day quota won't recover within any sensible retry window.
+            if attempt == MAX_ATTEMPTS or "per day" in str(e):
                 raise
+            usage.record_retry()
             await asyncio.sleep(min(_retry_after(e) + 0.5, 60))
         except (groq.BadRequestError, ValueError):  # e.g. tool call failed schema validation
             if attempt >= 2:
                 raise
+            usage.record_retry()
 
 
 async def structured_call(schema: Type[T], system: str, user: str) -> T:
     """One LLM call whose output is validated into `schema` (tool-calling under the hood)."""
-    runnable = llm.with_structured_output(schema)
+    runnable = llm.with_structured_output(schema, include_raw=True)
     messages = [SystemMessage(content=system), HumanMessage(content=user)]
-    return await _with_backoff(lambda: runnable.ainvoke(messages))
+
+    async def attempt():
+        start = time.perf_counter()
+        out = await runnable.ainvoke(messages)
+        meta = getattr(out["raw"], "usage_metadata", None) or {}
+        usage.record(schema.__name__, meta.get("input_tokens", 0), meta.get("output_tokens", 0),
+                     time.perf_counter() - start)
+        if out.get("parsed") is None:
+            raise ValueError(f"unparseable {schema.__name__} output: {out.get('parsing_error')}")
+        return out["parsed"]
+
+    return await _with_backoff(attempt)
 
 
 async def generate_column_metadata(columns: list) -> list:

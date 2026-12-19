@@ -1,0 +1,41 @@
+roll_no,student_name,guardian_phone,cgpa,disability_status,branch,hostel_resident
+2023CS432,Rohan Das,+91 95040 93000,7.15,Hearing impairment,ME,True
+2023CS676,Isha Iyer,+91 82290 82120,9.63,Visual impairment,ME,False
+2023CS558,Priya Sharma,+91 93799 14543,9.91,Hearing impairment,CSE,True
+2023CS409,Riya Reddy,+91 77270 38157,9.28,None,ME,True
+2023CS196,Riya Singh,+91 81654 30461,5.69,Visual impairment,ECE,True
+2023CS362,Ananya Mehta,+91 88693 62402,7.85,None,CSE,False
+2023CS911,Karan Gupta,+91 85999 85527,9.1,None,ME,True
+2023CS848,Aditya Das,+91 72571 17329,9.61,Visual impairment,ME,False
+2023CS526,Arjun Iyer,+91 94499 95561,9.25,None,CE,True
+2023CS412,Isha Sharma,+91 80463 80769,7.82,Visual impairment,ECE,True
+2023CS151,Meera Patel,+91 82873 68407,8.76,Hearing impairment,CSE,True
+2023CS542,Ananya Das,+91 74850 27326,6.68,Visual impairment,CSE,False
+2023CS368,Arjun Das,+91 86443 66949,8.87,None,ECE,False
+2023CS672,Vikram Singh,+91 82953 95491,7.86,Hearing impairment,ECE,True
+2023CS173,Ananya Das,+91 80597 99749,9.62,None,CSE,False
+2023CS533,Rohan Khan,+91 76241 52039,6.72,Hearing impairment,CSE,False
+2023CS273,Rohan Joshi,+91 96921 67961,8.12,Visual impairment,CSE,True
+2023CS304,Meera Khan,+91 75111 21247,5.56,None,ECE,True
+2023CS989,Ananya Sharma,+91 81248 24585,6.53,Visual impairment,CSE,False
+2023CS314,Sahil Nair,+91 76942 36712,7.73,Visual impairment,CE,True
+2023CS811,Sahil Bose,+91 70602 59362,7.92,Hearing impairment,CSE,False
+2023CS274,Riya Reddy,+91 76576 90997,6.36,Visual impairment,CSE,True
+2023CS497,Meera Reddy,+91 91724 96520,6.8,None,CSE,False
+2023CS988,Meera Das,+91 77574 59899,7.54,Hearing impairment,CSE,False
+2023CS596,Aditya Nair,+91 72884 34434,5.99,Visual impairment,CSE,True
+2023CS353,Isha Reddy,+91 80930 74216,6.97,None,CSE,False
+2023CS800,Rohan Khan,+91 90487 49626,6.18,Hearing impairment,ME,True
+2023CS740,Ananya Das,+91 99176 13862,9.72,Visual impairment,ECE,True
+2023CS449,Priya Bose,+91 74497 21507,8.65,Hearing impairment,ECE,False
+2023CS346,Aditya Gupta,+91 83974 50944,9.55,Visual impairment,CE,True
+2023CS311,Meera Gupta,+91 89039 80956,8.42,None,ECE,False
+2023CS805,Sahil Nair,+91 99804 27727,7.15,None,ECE,False
+2023CS169,Isha Nair,+91 93574 25517,5.92,None,CSE,False
+2023CS523,Priya Reddy,+91 84516 93472,9.67,Visual impairment,ECE,True
+2023CS209,Neha Gupta,+91 70858 90213,8.08,Hearing impairment,ECE,True
+2023CS336,Meera Sharma,+91 81772 20417,8.44,Visual impairment,ECE,False
+2023CS829,Meera Khan,+91 76028 60785,7.46,None,ECE,True
+2023CS331,Riya Das,+91 95052 11967,9.63,Visual impairment,ECE,True
+2023CS875,Vikram Mehta,+91 75802 67577,9.34,Visual impairment,ME,False
+2023CS352,Priya Das,+91 95435 15482,8.04,Visual impairment,ME,False

@@ -1,0 +1,66 @@
+{"table": "customers", "column": "customer_id", "data_type_tag": "ID", "sensitivity_tags": ["Internal"], "sensitivity_level": "Low"}
+{"table": "customers", "column": "full_name", "data_type_tag": "Text", "sensitivity_tags": ["PII"], "sensitivity_level": "High"}
+{"table": "customers", "column": "email", "data_type_tag": "Text", "sensitivity_tags": ["PII"], "sensitivity_level": "High"}
+{"table": "customers", "column": "mobile", "data_type_tag": "Text", "sensitivity_tags": ["PII"], "sensitivity_level": "High"}
+{"table": "customers", "column": "date_of_birth", "data_type_tag": "DateTime", "sensitivity_tags": ["PII"], "sensitivity_level": "High"}
+{"table": "customers", "column": "gender", "data_type_tag": "Categorical", "sensitivity_tags": ["PII"], "sensitivity_level": "Medium"}
+{"table": "customers", "column": "city", "data_type_tag": "Categorical", "sensitivity_tags": ["PII", "Internal"], "sensitivity_level": "Medium"}
+{"table": "customers", "column": "pincode", "data_type_tag": "Categorical", "sensitivity_tags": ["PII"], "sensitivity_level": "Medium"}
+{"table": "customers", "column": "signup_date", "data_type_tag": "DateTime", "sensitivity_tags": ["Internal"], "sensitivity_level": "Low"}
+{"table": "customers", "column": "is_active", "data_type_tag": "Boolean", "sensitivity_tags": ["Internal"], "sensitivity_level": "Low"}
+{"table": "customers", "column": "loyalty_tier", "data_type_tag": "Categorical", "sensitivity_tags": ["Internal"], "sensitivity_level": "Low"}
+{"table": "kyc_records", "column": "kyc_id", "data_type_tag": "ID", "sensitivity_tags": ["Internal"], "sensitivity_level": "Low"}
+{"table": "kyc_records", "column": "customer_id", "data_type_tag": "ID", "sensitivity_tags": ["Internal"], "sensitivity_level": "Low"}
+{"table": "kyc_records", "column": "aadhaar_number", "data_type_tag": "ID", "sensitivity_tags": ["PII"], "sensitivity_level": "High"}
+{"table": "kyc_records", "column": "pan", "data_type_tag": "ID", "sensitivity_tags": ["PII", "Financial"], "sensitivity_level": "High"}
+{"table": "kyc_records", "column": "passport_no", "data_type_tag": "ID", "sensitivity_tags": ["PII"], "sensitivity_level": "High"}
+{"table": "kyc_records", "column": "verified_on", "data_type_tag": "DateTime", "sensitivity_tags": ["Internal"], "sensitivity_level": "Low"}
+{"table": "kyc_records", "column": "verification_status", "data_type_tag": "Categorical", "sensitivity_tags": ["Internal"], "sensitivity_level": "Low"}
+{"table": "payments", "column": "payment_id", "data_type_tag": "ID", "sensitivity_tags": ["Internal"], "sensitivity_level": "Low"}
+{"table": "payments", "column": "order_id", "data_type_tag": "ID", "sensitivity_tags": ["Internal"], "sensitivity_level": "Low"}
+{"table": "payments", "column": "ref_no", "data_type_tag": "Text", "sensitivity_tags": ["Financial"], "sensitivity_level": "High"}
+{"table": "payments", "column": "upi_id", "data_type_tag": "Text", "sensitivity_tags": ["Financial", "PII"], "sensitivity_level": "High"}
+{"table": "payments", "column": "ifsc_code", "data_type_tag": "Text", "sensitivity_tags": ["Financial"], "sensitivity_level": "Medium"}
+{"table": "payments", "column": "amount_inr", "data_type_tag": "Numeric", "sensitivity_tags": ["Financial"], "sensitivity_level": "Medium"}
+{"table": "payments", "column": "payment_method", "data_type_tag": "Categorical", "sensitivity_tags": ["Internal"], "sensitivity_level": "Low"}
+{"table": "payments", "column": "paid_at", "data_type_tag": "DateTime", "sensitivity_tags": ["Internal"], "sensitivity_level": "Low"}
+{"table": "payments", "column": "is_refunded", "data_type_tag": "Boolean", "sensitivity_tags": ["Internal"], "sensitivity_level": "Low"}
+{"table": "employees", "column": "emp_code", "data_type_tag": "ID", "sensitivity_tags": ["Internal"], "sensitivity_level": "Low"}
+{"table": "employees", "column": "employee_name", "data_type_tag": "Text", "sensitivity_tags": ["PII"], "sensitivity_level": "High"}
+{"table": "employees", "column": "work_email", "data_type_tag": "Text", "sensitivity_tags": ["PII"], "sensitivity_level": "High"}
+{"table": "employees", "column": "department", "data_type_tag": "Categorical", "sensitivity_tags": ["Internal"], "sensitivity_level": "Low"}
+{"table": "employees", "column": "designation", "data_type_tag": "Categorical", "sensitivity_tags": ["Internal"], "sensitivity_level": "Low"}
+{"table": "employees", "column": "annual_ctc", "data_type_tag": "Numeric", "sensitivity_tags": ["Financial"], "sensitivity_level": "High"}
+{"table": "employees", "column": "bank_account_no", "data_type_tag": "Text", "sensitivity_tags": ["Financial"], "sensitivity_level": "High"}
+{"table": "employees", "column": "date_of_joining", "data_type_tag": "DateTime", "sensitivity_tags": ["Internal"], "sensitivity_level": "Low"}
+{"table": "employees", "column": "manager_emp_code", "data_type_tag": "ID", "sensitivity_tags": ["Internal"], "sensitivity_level": "Low"}
+{"table": "patient_visits", "column": "visit_id", "data_type_tag": "ID", "sensitivity_tags": ["Internal"], "sensitivity_level": "Low"}
+{"table": "patient_visits", "column": "patient_name", "data_type_tag": "Text", "sensitivity_tags": ["PII"], "sensitivity_level": "High"}
+{"table": "patient_visits", "column": "abha_id", "data_type_tag": "ID", "sensitivity_tags": ["PII", "Health"], "sensitivity_level": "High"}
+{"table": "patient_visits", "column": "blood_group", "data_type_tag": "Categorical", "sensitivity_tags": ["Health"], "sensitivity_level": "High"}
+{"table": "patient_visits", "column": "diagnosis", "data_type_tag": "Categorical", "sensitivity_tags": ["Health"], "sensitivity_level": "High"}
+{"table": "patient_visits", "column": "prescribed_medicine", "data_type_tag": "Text", "sensitivity_tags": ["Health"], "sensitivity_level": "High"}
+{"table": "patient_visits", "column": "visit_date", "data_type_tag": "DateTime", "sensitivity_tags": ["Internal", "Health"], "sensitivity_level": "Medium"}
+{"table": "patient_visits", "column": "doctor_id", "data_type_tag": "ID", "sensitivity_tags": ["Internal"], "sensitivity_level": "Low"}
+{"table": "patient_visits", "column": "consultation_fee", "data_type_tag": "Numeric", "sensitivity_tags": ["Financial", "Internal"], "sensitivity_level": "Low"}
+{"table": "support_tickets", "column": "ticket_id", "data_type_tag": "ID", "sensitivity_tags": ["Internal"], "sensitivity_level": "Low"}
+{"table": "support_tickets", "column": "customer_id", "data_type_tag": "ID", "sensitivity_tags": ["Internal"], "sensitivity_level": "Low"}
+{"table": "support_tickets", "column": "subject", "data_type_tag": "Text", "sensitivity_tags": ["Internal"], "sensitivity_level": "Low"}
+{"table": "support_tickets", "column": "agent_notes", "data_type_tag": "Text", "sensitivity_tags": ["PII", "Internal"], "sensitivity_level": "Medium"}
+{"table": "support_tickets", "column": "priority", "data_type_tag": "Categorical", "sensitivity_tags": ["Internal"], "sensitivity_level": "Low"}
+{"table": "support_tickets", "column": "created_at", "data_type_tag": "DateTime", "sensitivity_tags": ["Internal"], "sensitivity_level": "Low"}
+{"table": "support_tickets", "column": "csat_score", "data_type_tag": "Numeric", "sensitivity_tags": ["Internal"], "sensitivity_level": "Low"}
+{"table": "web_sessions", "column": "session_id", "data_type_tag": "ID", "sensitivity_tags": ["Internal"], "sensitivity_level": "Low"}
+{"table": "web_sessions", "column": "ip_address", "data_type_tag": "Text", "sensitivity_tags": ["PII"], "sensitivity_level": "Medium"}
+{"table": "web_sessions", "column": "user_agent", "data_type_tag": "Text", "sensitivity_tags": ["Internal", "PII"], "sensitivity_level": "Low"}
+{"table": "web_sessions", "column": "landing_page", "data_type_tag": "Categorical", "sensitivity_tags": ["Internal", "Public"], "sensitivity_level": "Low"}
+{"table": "web_sessions", "column": "country", "data_type_tag": "Categorical", "sensitivity_tags": ["Public", "Internal"], "sensitivity_level": "Low"}
+{"table": "web_sessions", "column": "duration_sec", "data_type_tag": "Numeric", "sensitivity_tags": ["Internal"], "sensitivity_level": "Low"}
+{"table": "web_sessions", "column": "converted", "data_type_tag": "Boolean", "sensitivity_tags": ["Internal"], "sensitivity_level": "Low"}
+{"table": "products", "column": "sku", "data_type_tag": "ID", "sensitivity_tags": ["Internal"], "sensitivity_level": "Low"}
+{"table": "products", "column": "product_name", "data_type_tag": "Text", "sensitivity_tags": ["Public"], "sensitivity_level": "Low"}
+{"table": "products", "column": "category", "data_type_tag": "Categorical", "sensitivity_tags": ["Public", "Internal"], "sensitivity_level": "Low"}
+{"table": "products", "column": "mrp", "data_type_tag": "Numeric", "sensitivity_tags": ["Public", "Financial"], "sensitivity_level": "Low"}
+{"table": "products", "column": "unit_cost", "data_type_tag": "Numeric", "sensitivity_tags": ["Financial", "Internal"], "sensitivity_level": "Medium"}
+{"table": "products", "column": "stock_qty", "data_type_tag": "Numeric", "sensitivity_tags": ["Internal"], "sensitivity_level": "Low"}
+{"table": "products", "column": "launched_on", "data_type_tag": "DateTime", "sensitivity_tags": ["Internal", "Public"], "sensitivity_level": "Low"}

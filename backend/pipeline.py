@@ -83,12 +83,23 @@ StructuredCall = Callable[[Type[T], str, str], Awaitable[T]]
 CLASSIFY_SYSTEM = """You classify database columns for a data catalog. Return one item per input column, same column_name.
 Sample values are masked to their shape (A/a = letters, 9 = digits; email domains kept) to protect personal data.
 Use the evidence: column name, declared/inferred type, profile statistics, regex pattern matches and samples.
-Rules:
-- Regex pattern matches (email, phone, aadhaar, pan, credit_card, ipv4) are strong evidence of PII or Financial data.
-- Card numbers, account numbers, salaries and amounts are Financial. Diagnoses, medications, blood groups are Health.
-- Personal identifiers about a person (name, email, phone, address, government ID, DOB) are PII.
-- Surrogate keys (id, *_id) with high unique_ratio are data_type_tag ID and usually Internal.
-- sensitivity_level High = could identify or harm a person or leak money; Medium = internal business data; Low = public."""
+
+Sensitivity tag:
+- PII: identifies a person or is a personal attribute: name, email, phone, government ID (Aadhaar, PAN, passport),
+  date of birth, address, pincode/postcode, city of residence, gender, IP address.
+- Financial: money and payment instruments: card, bank account, IFSC, UPI ID, salary, transaction amounts.
+- Health: medical facts about a person: diagnosis, medication, blood group, allergies, test results.
+- Internal: business data not about a specific person: surrogate keys, status codes, business timestamps, SKUs, flags.
+- Public: facts published anyway: product names, public categories, list prices, country names.
+Regex pattern matches (email, phone, aadhaar, pan, credit_card, ipv4) are strong evidence of PII or Financial data.
+
+Sensitivity level:
+- High: alone can identify a person, move money, or reveal health status. All Health data about a person is High.
+  Direct identifiers, government IDs, card and bank account numbers, salaries are High.
+- Medium: sensitive mainly in combination (pincode, city, gender, IP address), or confidential business data
+  (transaction amounts, costs, free-text notes that may mention people, bank branch codes).
+- Low: harmless alone: surrogate keys and IDs, status flags, categories, business event timestamps, public values.
+Do not raise a level "to be safe": Internal keys, statuses and timestamps are Low."""
 
 DESCRIBE_SYSTEM = """You write data catalog descriptions. Return one item per column, same column_name.
 Sample values are masked to their shape (A/a = letters, 9 = digits). Never quote them as real examples.
