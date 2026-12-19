@@ -9,10 +9,6 @@ export default function History() {
   const [error, setError] = useState(null)
   const navigate = useNavigate()
 
-  useEffect(() => {
-    loadHistory()
-  }, [])
-
   const loadHistory = async () => {
     setLoading(true)
     setError(null)
@@ -25,6 +21,16 @@ export default function History() {
       setLoading(false)
     }
   }
+
+  // Initial load: `loading` already starts true, so only update when the request settles.
+  useEffect(() => {
+    let active = true
+    fetchHistory()
+      .then((data) => active && setEntries(data.entries || []))
+      .catch((err) => active && setError(err.message))
+      .finally(() => active && setLoading(false))
+    return () => { active = false }
+  }, [])
 
   const handleEntryClick = (entry) => {
     navigate('/catalog', {

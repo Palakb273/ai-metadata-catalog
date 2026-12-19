@@ -96,3 +96,9 @@ def test_split_ignores_semicolons_in_strings_and_comments():
     from parser import split_statements
     sql = "CREATE TABLE a (x INT COMMENT 'a;b'); -- note; here\nCREATE TABLE b (y INT);"
     assert len(split_statements(sql)) == 2
+
+
+def test_dates_and_short_numbers_are_not_phones():
+    assert "phone" not in detect_patterns(["2025-01-14", "2025-02-03", "2025-03-21"])
+    assert "phone" not in detect_patterns(["123-456", "98-76-54"])
+    assert "phone" in detect_patterns(["+91 98100 11223", "(415) 555-0132"])

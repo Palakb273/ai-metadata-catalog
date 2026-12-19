@@ -31,10 +31,21 @@ def _is_card(value: str) -> bool:
     return digits.isdigit() and 13 <= len(digits) <= 19 and _luhn_ok(digits)
 
 
+_PHONE_CHARS = re.compile(r"^\+?[\d\s().-]+$")
+_ISO_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}")
+
+
+def _is_phone(value: str) -> bool:
+    """10-15 actual digits (not characters), and not a date like 2025-01-14."""
+    if not _PHONE_CHARS.match(value) or _ISO_DATE.match(value):
+        return False
+    return 10 <= sum(c.isdigit() for c in value) <= 15
+
+
 # name -> predicate over a single string value
 PATTERNS = {
     "email": re.compile(r"^[\w.+-]+@[\w-]+\.[\w.-]+$").match,
-    "phone": re.compile(r"^\+?[\d\s().-]{10,16}$").match,
+    "phone": _is_phone,
     "aadhaar": re.compile(r"^[2-9]\d{3}\s?\d{4}\s?\d{4}$").match,
     "pan": re.compile(r"^[A-Z]{5}\d{4}[A-Z]$").match,
     "ipv4": re.compile(r"^(\d{1,3}\.){3}\d{1,3}$").match,

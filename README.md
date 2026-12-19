@@ -65,9 +65,24 @@ Retrieval runs on MongoDB Atlas Vector Search for saved catalogs when enabled, a
 
 **Rules before the model.** Regex and checksum detectors run first and are passed to the model as evidence, so "this column is 100% valid card numbers" is a measured fact, not a guess from five samples.
 
+**No raw personal data to the LLM provider.** Sample values are reduced to their shape before any LLM call ("Riya Sharma" → "Aaaa Aaaaaa", card numbers → "9999 9999 9999 9999", emails keep only the domain). Amounts and low-cardinality categories are sent as-is because they carry meaning but not identity. A live comparison showed no loss in classification or description quality.
+
+**Rules set a floor the model can't go below.** When 80%+ of a column's values match a detector (email, phone, Aadhaar, PAN, Luhn-valid card), the column is at least that detector's sensitivity, and the catalog records who decided: `model`, `rule:<detector>`, or `model+rule:<detector>` when both agree. Rules that override a model must be precise: a live run caught a phone pattern that also matched ISO dates, fixed by counting digits instead of characters.
+
 **Fail loudly per column.** One bad batch or an omitted column produces a flagged fallback for those columns only; the rest of the catalog still completes.
 
 **Runs without external services.** With no `MONGODB_URI` the app keeps history in memory, so local development and tests never touch a shared database.
+
+---
+
+## Security
+
+- CORS limited to the production frontend, its Vercel previews and localhost; no credentials mode
+- MongoDB TLS certificates verified (certifi CA bundle); disabling it is an explicit, logged opt-out
+- Server errors return a reference id; details stay in the server log
+- Limits: 10 MB CSV, 500k-character DDL, 300 columns, 2,000-character chat messages
+- Per-user rate limits on LLM routes (5 catalogs and 20 chat messages per minute)
+- Chat sessions are scoped per user: one user cannot read or clear another's
 
 ---
 
@@ -135,12 +150,17 @@ python scripts/create_vector_index.py   # one time, needs MONGODB_URI
 
 Then set `ATLAS_VECTOR_SEARCH=true`.
 
-### Docker
+### Docker (full stack)
 
 ```bash
-docker build -t metadata-catalog-backend ./backend
-docker run -p 8000:8000 --env-file ./backend/.env metadata-catalog-backend
+docker compose up --build
 ```
+
+Starts the API, a local MongoDB (so test data never touches the production database) and the frontend on http://localhost:5173. Needs `backend/.env` with `GROQ_API_KEY`.
+
+### CI
+
+GitHub Actions runs the backend test suite and the frontend lint and build on every push and pull request.
 
 ---
 
@@ -171,6 +191,8 @@ backend/
   agent.py             Groq wiring, retries, RAG chat flow
   rag.py               Embeddings, vector search, catalog summary
   memory.py            Persistent, summarised chat memory
+  privacy.py           Sample masking and rule-based sensitivity floor
+  security.py          CORS origins, input limits, rate limits, safe errors
   mongo_client.py      Optional MongoDB access
   scripts/             Atlas vector index setup
   tests/               pytest suite with fake LLM and embedder
@@ -184,6 +206,6 @@ frontend/src/
 
 ## Roadmap
 
-- **Engineering:** real authentication, strict CORS, PII masking before LLM calls, CI, docker-compose
+- **Engineering:** user accounts and login
 - **Evaluation:** a hand-labelled benchmark of columns with per-class precision/recall gated in CI; tracing of cost and latency per catalog
 - **Deployment:** live Postgres/MySQL connectors, a tool-calling agent with guarded text-to-SQL, DPDP/GDPR exposure reports, dbt and OpenMetadata exports, an MCP server
