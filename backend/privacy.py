@@ -82,7 +82,7 @@ RULES = {
     "credit_card": ("Financial", "High"),
     "ipv4": ("PII", "Medium"),
 }
-_LEVEL_RANK = {"Low": 0, "Medium": 1, "High": 2}
+LEVEL_RANK = {"Low": 0, "Medium": 1, "High": 2}
 
 
 def rules_enabled() -> bool:
@@ -96,7 +96,7 @@ def rule_verdict(profile: dict) -> tuple[str, str, str] | None:
     for pattern, ratio in (profile.get("pattern_matches") or {}).items():
         if ratio >= RULE_MIN_RATIO and pattern in RULES:
             tag, level = RULES[pattern]
-            if best is None or _LEVEL_RANK[level] > _LEVEL_RANK[best[1]]:
+            if best is None or LEVEL_RANK[level] > LEVEL_RANK[best[1]]:
                 best = (tag, level, pattern)
     return best
 
@@ -108,7 +108,7 @@ def apply_rules(profile: dict, meta: dict) -> dict:
     if verdict is None:
         return meta
     tag, level, pattern = verdict
-    if _LEVEL_RANK[meta["sensitivity_level"]] < _LEVEL_RANK[level] or meta["sensitivity_tag"] in ("Public", "Internal"):
+    if LEVEL_RANK[meta["sensitivity_level"]] < LEVEL_RANK[level] or meta["sensitivity_tag"] in ("Public", "Internal"):
         meta["sensitivity_tag"], meta["sensitivity_level"] = tag, level
         meta["classified_by"] = f"rule:{pattern}"
     else:

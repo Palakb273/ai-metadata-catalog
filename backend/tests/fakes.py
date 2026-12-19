@@ -31,22 +31,32 @@ class FakeChain:
     fail_tables: tables whose classify call raises.
     """
 
-    def __init__(self, reject=(), drop=(), fail_tables=()):
+    def __init__(self, reject=(), drop=(), fail_tables=(), unsure=(), small_says_low=()):
+        """unsure: columns the small model is not confident about.
+        small_says_low: columns the small model wrongly rates Low/Internal."""
         self.calls = []
+        self.tiers = []
         self.reject, self.drop, self.fail_tables = set(reject), set(drop), set(fail_tables)
+        self.unsure, self.small_says_low = set(unsure), set(small_says_low)
 
-    async def __call__(self, schema, system, user):
+    async def __call__(self, schema, system, user, tier="large"):
         self.calls.append((schema.__name__, user))
+        self.tiers.append((schema.__name__, tier))
+        small = tier == "small"
         names = [n for n in _names(user) if n not in self.drop]
         if schema is Classifications:
             if any(f"Table: {t}\n" in user for t in self.fail_tables):
                 raise RuntimeError("provider error")
-            return Classifications(items=[ColumnClassification(
-                column_name=n,
-                data_type_tag="Text" if "email" in n else "Numeric",
-                sensitivity_tag="PII" if "email" in n else "Internal",
-                sensitivity_level="High" if "email" in n else "Low",
-                reasoning="pattern evidence") for n in names])
+            def one(n):
+                pii = "email" in n and not (small and n in self.small_says_low)
+                return ColumnClassification(
+                    column_name=n,
+                    data_type_tag="Text" if "email" in n else "Numeric",
+                    sensitivity_tag="PII" if pii else "Internal",
+                    sensitivity_level="High" if pii else "Low",
+                    reasoning=f"{tier} model",
+                    confidence="low" if small and n in self.unsure else "high")
+            return Classifications(items=[one(n) for n in names])
         if schema is Descriptions:
             if "reviewer rejected" in user:
                 rejected = json.loads(user.split("Rewrite ONLY these columns:\n")[1])

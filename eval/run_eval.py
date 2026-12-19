@@ -30,6 +30,8 @@ def parse_args():
     p.add_argument("--model", default=None, help="Groq model id (default: the app's default)")
     p.add_argument("--rules", choices=["on", "off"], default="on")
     p.add_argument("--samples", choices=["masked", "raw"], default="masked")
+    p.add_argument("--routing", choices=["escalate", "off"], default="off",
+                   help="escalate: small model first, large model for uncertain columns; off: large model only")
     p.add_argument("--tables", nargs="*", help="only these tables")
     p.add_argument("--set", choices=["golden", "holdout"], default="golden",
                    help="holdout = tables never used to tune prompts")
@@ -41,6 +43,7 @@ async def main():
     # Configure before importing the app, which reads these at import/call time.
     os.environ["SENSITIVITY_RULES"] = args.rules
     os.environ["LLM_SAMPLE_POLICY"] = args.samples
+    os.environ["ROUTING"] = args.routing
     if args.model:
         os.environ["GROQ_MODEL"] = args.model
     os.environ["MONGODB_URI"] = ""  # never write eval runs to a database
@@ -77,23 +80,36 @@ async def main():
 
     result = score(labels, predictions)
     result["config"] = {"name": args.name, "model": agent.MODEL, "rules": args.rules, "samples": args.samples,
-                        "set": args.set, "tables": tables}
+                        "routing": args.routing, "small_model": agent.SMALL_MODEL, "set": args.set, "tables": tables}
     result["usage"] = u.as_dict()
-    keep = ("data_type_tag", "sensitivity_tag", "sensitivity_level", "classified_by", "chain", "verified")
+    keep = ("data_type_tag", "sensitivity_tag", "sensitivity_level", "classified_by", "chain", "verified",
+            "classified_with", "escalation_reason")
     result["predictions"] = [{"table": t, "column": c, **{k: m.get(k) for k in keep}}
                              for (t, c), m in predictions.items()]
     result["wall_seconds"] = round(time.perf_counter() - started, 1)
+    tiers = {}
+    for step, v in u.by_step.items():
+        tier = step.split(":")[-1]
+        t = tiers.setdefault(tier, {"calls": 0, "tokens": 0})
+        t["calls"] += v["calls"]
+        t["tokens"] += v["input_tokens"] + v["output_tokens"]
+    result["tokens_by_tier"] = tiers
+    scored = [m for m in predictions.values() if m.get("chain") != ["failed"]]
+    result["escalation_rate"] = round(sum(m.get("classified_with") == "large" for m in scored) / len(scored), 3) \
+        if scored and args.routing == "escalate" else None
 
     out = EVAL / "results" / f"{args.name}.json"
     out.parent.mkdir(exist_ok=True)
     out.write_text(json.dumps(result, indent=1), encoding="utf-8")
 
-    print(f"\n{args.name}: model={agent.MODEL} rules={args.rules} samples={args.samples}")
+    print(f"\n{args.name}: model={agent.MODEL} small={agent.SMALL_MODEL} routing={args.routing} "
+          f"rules={args.rules} samples={args.samples}")
     for k in ["high_recall", "high_precision", "tag_accuracy", "level_accuracy", "type_accuracy",
               "under_classified", "over_classified", "failed_columns"]:
         print(f"  {k:17} {result[k]}")
     print(f"  tokens            {u.input_tokens} in / {u.output_tokens} out, {u.calls} calls, {u.retries} retries")
     print(f"  wall time         {result['wall_seconds']}s")
+    print(f"  tokens by model   {tiers}   escalation rate {result['escalation_rate']}")
     print("  per tag           " + ", ".join(f"{t} F1={v['f1']}" for t, v in result["per_tag"].items()))
     for e in result["errors"]:
         print(f"  miss [{e['kind']:5}] {e['column']:32} expected {e['expected']:22} got {e['predicted']}")

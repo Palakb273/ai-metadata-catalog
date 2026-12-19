@@ -25,11 +25,12 @@ calling). Columns the model skips in a batch get a flagged fallback.
 import asyncio
 import json
 import logging
+import os
 from typing import Awaitable, Callable, Literal, Type, TypeVar
 
 from pydantic import BaseModel, Field
 
-from privacy import apply_rules, safe_samples
+from privacy import LEVEL_RANK, apply_rules, rule_verdict, safe_samples
 
 log = logging.getLogger(__name__)
 
@@ -49,6 +50,8 @@ class ColumnClassification(BaseModel):
     sensitivity_tag: SensitivityTag
     sensitivity_level: SensitivityLevel
     reasoning: str = Field(description="One sentence citing the evidence used")
+    confidence: Literal["high", "medium", "low"] = Field(
+        default="high", description="How sure you are of the sensitivity tag and level")
 
 
 class Classifications(BaseModel):
@@ -75,8 +78,25 @@ class Verdicts(BaseModel):
 
 
 T = TypeVar("T", bound=BaseModel)
-# A structured LLM call: (output schema, system prompt, user prompt) -> instance of schema
-StructuredCall = Callable[[Type[T], str, str], Awaitable[T]]
+# A structured LLM call: (output schema, system prompt, user prompt, tier=) -> instance of schema.
+# tier is "large" or "small"; the caller maps it to a concrete model.
+StructuredCall = Callable[..., Awaitable[T]]
+
+
+def routing_mode() -> str:
+    """off: large model for every step. escalate: small model first, large model for uncertain columns."""
+    # Default off until the eval shows routing keeps High recall; see eval/README.md.
+    return os.getenv("ROUTING", "off").lower()
+
+
+def needs_escalation(c: "ColumnClassification", col: dict) -> str | None:
+    """Why a small-model classification should be re-checked by the large model, or None."""
+    if c.confidence != "high":
+        return f"{c.confidence} confidence"
+    verdict = rule_verdict(col.get("profile", {}))
+    if verdict and LEVEL_RANK[c.sensitivity_level] < LEVEL_RANK[verdict[1]]:
+        return f"below {verdict[2]} detector"
+    return None
 
 # ── Prompts ────────────────────────────────────────────────────────────────────
 
@@ -99,7 +119,10 @@ Sensitivity level:
 - Medium: sensitive mainly in combination (pincode, city, gender, IP address), or confidential business data
   (transaction amounts, costs, free-text notes that may mention people, bank branch codes).
 - Low: harmless alone: surrogate keys and IDs, status flags, categories, business event timestamps, public values.
-Do not raise a level "to be safe": Internal keys, statuses and timestamps are Low."""
+Do not raise a level "to be safe": Internal keys, statuses and timestamps are Low.
+
+Confidence: "high" only when the name and evidence clearly fit one tag and level. Use "medium" or "low" when the name
+is vague (ref_no, code, value, notes), the samples could be personal or not, or two levels are plausible."""
 
 DESCRIBE_SYSTEM = """You write data catalog descriptions. Return one item per column, same column_name.
 Sample values are masked to their shape (A/a = letters, 9 = digits). Never quote them as real examples.
@@ -133,17 +156,35 @@ async def run_batch_chain(cols: list[dict], call: StructuredCall) -> list[dict]:
     evidence = _evidence(cols)
     names = [c["column_name"] for c in cols]
 
-    cls = _by_name((await call(Classifications, CLASSIFY_SYSTEM,
-                               f"Table: {table}\nColumns:\n{evidence}")).items)
+    routed = routing_mode() == "escalate"
+    cls = _by_name((await call(Classifications, CLASSIFY_SYSTEM, f"Table: {table}\nColumns:\n{evidence}",
+                               tier="small" if routed else "large")).items)
+    classified_with = {n: "small" if routed else "large" for n in cls}
+    escalated = {}
+
+    if routed:
+        by_name = {c["column_name"]: c for c in cols}
+        escalated = {n: why for n in names if n in cls and (why := needs_escalation(cls[n], by_name[n]))}
+        escalated.update({n: "omitted by small model" for n in names if n not in cls})
+        if escalated:
+            subset = [by_name[n] for n in names if n in escalated]
+            second = _by_name((await call(
+                Classifications, CLASSIFY_SYSTEM,
+                f"Table: {table}\nColumns:\n{_evidence(subset)}\n\nOther columns in the table: {', '.join(names)}",
+                tier="large")).items)
+            for n in escalated:
+                if n in second:
+                    cls[n], classified_with[n] = second[n], "large"
 
     cls_json = json.dumps([cls[n].model_dump() for n in names if n in cls])
     describe_prompt = f"Table: {table}\nColumns:\n{evidence}\n\nClassifications:\n{cls_json}"
-    desc = _by_name((await call(Descriptions, DESCRIBE_SYSTEM, describe_prompt)).items)
+    desc = _by_name((await call(Descriptions, DESCRIBE_SYSTEM, describe_prompt, tier="small" if routed else "large")).items)
 
     drafts = json.dumps({n: desc[n].description for n in names if n in desc})
     verdicts = _by_name((await call(
         Verdicts, VERIFY_SYSTEM,
         f"Evidence:\n{evidence}\n\nClassifications:\n{cls_json}\n\nDescriptions:\n{drafts}",
+        tier="small" if routed else "large",
     )).items)
 
     rejected = [n for n in names if n in verdicts and not verdicts[n].ok and n in desc]
@@ -152,6 +193,7 @@ async def run_batch_chain(cols: list[dict], call: StructuredCall) -> list[dict]:
         fixed = _by_name((await call(
             Descriptions, DESCRIBE_SYSTEM,
             f"{describe_prompt}\n\nA reviewer rejected these drafts. Rewrite ONLY these columns:\n{feedback}",
+            tier="small" if routed else "large",
         )).items)
         desc.update({n: fixed[n] for n in rejected if n in fixed})
 
@@ -171,6 +213,8 @@ async def run_batch_chain(cols: list[dict], call: StructuredCall) -> list[dict]:
             "classification_reasoning": cls[n].reasoning,
             "verified": bool(v and v.ok),
             "chain": chain,
+            "classified_with": classified_with.get(n, "large"),
+            "escalation_reason": escalated.get(n),
         }))
     return results
 
