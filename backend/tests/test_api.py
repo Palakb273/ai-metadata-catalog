@@ -127,3 +127,22 @@ def test_connect_postgres_user_errors_are_400(client, monkeypatch):
     monkeypatch.setattr(postgres, "introspect", boom)
     r = client.post("/connect/postgres", headers=H, json={"dsn": "postgresql://u:p@10.0.0.1/x"})
     assert r.status_code == 400 and "private" in r.json()["error"]
+
+
+def test_agent_sql_endpoint(client, monkeypatch):
+    import sql_agent
+
+    async def fake_answer(question, metadata, relationships, execute, llm):
+        return {"answer": "5 customers", "steps": [], "result": None}
+    monkeypatch.setattr(sql_agent, "answer", fake_answer)
+    from connectors import postgres
+    monkeypatch.setattr(postgres, "check_host", lambda dsn: None)  # no DNS in tests
+    r = client.post("/agent/sql", headers=H, json={"question": "how many?", "dsn": "postgresql://u:p@db.example.com/x",
+                                                   "metadata": [{"column_name": "id", "table": "t"}]})
+    assert r.status_code == 200 and r.json()["answer"] == "5 customers" and "usage" in r.json()
+
+
+def test_agent_sql_refuses_private_hosts(client, monkeypatch):
+    monkeypatch.delenv("ALLOW_PRIVATE_DB_HOSTS", raising=False)
+    r = client.post("/agent/sql", headers=H, json={"question": "q", "dsn": "postgresql://u:p@127.0.0.1/x"})
+    assert r.status_code == 400 and "private" in r.json()["error"]

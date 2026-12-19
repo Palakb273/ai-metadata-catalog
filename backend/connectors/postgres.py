@@ -177,3 +177,35 @@ def introspect(dsn: str, schema: str = "public", tables: list[str] | None = None
         "relationships": [r for r in fks if r["from_table"] in by_table],
         "source": "postgres",
     }
+
+
+def run_query(dsn: str, query: str, schema: str = "public", max_rows: int = 100) -> dict:
+    """
+    Run one already-guarded SELECT. Same protections as introspect(): host check,
+    read-only transaction, statement timeout, row cap. search_path is pinned to
+    the catalog's schema so unqualified names can't resolve somewhere else.
+    """
+    import psycopg
+    from psycopg import sql
+
+    check_host(dsn)
+    try:
+        conn = psycopg.connect(dsn, connect_timeout=CONNECT_TIMEOUT_S, autocommit=False)
+    except psycopg.Error as e:
+        raise ConnectorError(f"Could not connect: {redact(str(e).strip(), dsn)}")
+    try:
+        with conn:
+            conn.read_only = True
+            with conn.cursor() as cur:
+                cur.execute(f"SET LOCAL statement_timeout = {STATEMENT_TIMEOUT_MS}")
+                cur.execute(sql.SQL("SET LOCAL search_path TO {}").format(sql.Identifier(schema)))
+                cur.execute(query)
+                columns = [d.name for d in cur.description or []]
+                rows = cur.fetchmany(max_rows)
+    except psycopg.Error as e:
+        # Shown to the model so it can fix the query (e.g. a misspelled column).
+        raise ConnectorError(f"Database error: {redact(str(e).strip().splitlines()[0], dsn)}")
+    finally:
+        conn.close()
+    safe = [[v if isinstance(v, (int, float, bool)) or v is None else str(v) for v in r] for r in rows]
+    return {"columns": columns, "rows": safe}

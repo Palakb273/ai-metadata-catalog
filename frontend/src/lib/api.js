@@ -66,6 +66,21 @@ export async function connectPostgres(dsn, dbSchema, tables) {
 }
 
 /**
+ * Ask the SQL agent a question about the connected database.
+ */
+export async function askDatabase(question, dsn, dbSchema, catalogId, metadata, relationships) {
+  const response = await api.post('/agent/sql', {
+    question,
+    dsn,
+    db_schema: dbSchema || 'public',
+    catalog_id: catalogId || null,
+    metadata,
+    relationships,
+  })
+  return response.data
+}
+
+/**
  * Generate AI metadata for parsed columns.
  */
 export async function generateMetadata(schemaName, columns, relationships = []) {

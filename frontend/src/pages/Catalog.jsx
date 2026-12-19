@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import MetadataTable from '../components/Table'
 import ChatPanel from '../components/ChatPanel'
+import SqlAgentPanel from '../components/SqlAgentPanel'
 import ColumnCard from '../components/ColumnCard'
 import { fetchReviewQueue } from '../lib/api'
 
@@ -278,6 +279,13 @@ export default function Catalog() {
                 </li>
               ))}
             </ul>
+          </div>
+        )}
+
+        {/* SQL agent: only for catalogs read from a live database */}
+        {metadata.some((c) => c.profile?.declared_type) && (
+          <div className="mt-8">
+            <SqlAgentPanel metadata={metadata} relationships={relationships} catalogId={catalogId} />
           </div>
         )}
 
