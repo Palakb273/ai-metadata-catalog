@@ -22,7 +22,8 @@ from pydantic import BaseModel
 import memory
 import usage
 import rag
-from mongo_client import get_collection
+import review
+from mongo_client import get_collection, get_review_examples
 from pipeline import generate_catalog
 
 load_dotenv()
@@ -95,8 +96,14 @@ async def structured_call(schema: Type[T], system: str, user: str, tier: str = "
     return await _with_backoff(attempt)
 
 
-async def generate_column_metadata(columns: list) -> list:
-    return await generate_catalog(columns, structured_call)
+async def generate_column_metadata(columns: list, user_id: str | None = None) -> list:
+    """Run the chain; with a user id, classify prompts include that user's similar past review decisions."""
+    few_shot_for = None
+    if user_id:
+        examples = get_review_examples(user_id)
+        if examples:
+            few_shot_for = lambda batch: review.few_shot_block(review.similar_examples(examples, batch))
+    return await generate_catalog(columns, structured_call, few_shot_for)
 
 
 # ── Chat ───────────────────────────────────────────────────────────────────────

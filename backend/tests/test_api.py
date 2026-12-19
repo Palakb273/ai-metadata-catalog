@@ -49,7 +49,7 @@ def test_sql_upload_returns_relationships(client):
 
 
 def test_generate_metadata_runs_chain_without_database(client, monkeypatch):
-    monkeypatch.setattr(main, "generate_column_metadata", lambda cols: agent.generate_catalog(cols, FakeChain()))
+    monkeypatch.setattr(main, "generate_column_metadata", lambda cols, user_id=None: agent.generate_catalog(cols, FakeChain()))
     r = client.post("/generate-metadata", headers=H, json={
         "schema_name": "users",
         "columns": [{"column_name": "email", "inferred_type": "String", "sample_values": ["a@x.com"]}]})

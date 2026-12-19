@@ -13,7 +13,9 @@ const dataTypeColors = {
   ID: 'bg-pink-100 text-pink-700',
 }
 
-export default function ColumnCard({ column }) {
+import ReviewControls from './ReviewControls'
+
+export default function ColumnCard({ column, catalogId, reviewReason, onReviewed }) {
   const levelStyle = sensitivityLevelColors[column.sensitivity_level] || sensitivityLevelColors.Medium
   const typeStyle = dataTypeColors[column.data_type_tag] || dataTypeColors.Text
 
@@ -31,7 +33,11 @@ export default function ColumnCard({ column }) {
 
       <p className="text-sm text-surface-600 leading-relaxed mb-3">{column.description}</p>
 
-      {column.verified !== undefined && (
+      {column.review?.status === 'edited' ? (
+        <p className="text-xs mb-3 text-surface-400">
+          Model originally said {column.review.original.sensitivity_tag} / {column.review.original.sensitivity_level}
+        </p>
+      ) : column.verified !== undefined && (
         <p className="text-xs mb-3" title={column.chain?.join(' → ')}>
           <span className={column.verified ? 'text-emerald-700' : 'text-amber-700'}>
             {column.verified ? 'Verified by reviewer step' : 'Needs human review'}
@@ -54,6 +60,16 @@ export default function ColumnCard({ column }) {
           {column.sensitivity_tag}
         </span>
       </div>
+
+      {catalogId && (
+        <ReviewControls
+          key={column.review?.reviewed_at || 'unreviewed'}
+          column={column}
+          catalogId={catalogId}
+          reason={reviewReason}
+          onReviewed={onReviewed}
+        />
+      )}
 
       {column.sample_values && column.sample_values.length > 0 && (
         <div className="mt-3 pt-3 border-t border-surface-100">
