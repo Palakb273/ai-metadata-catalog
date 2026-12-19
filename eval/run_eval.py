@@ -7,7 +7,7 @@ Run the real metadata pipeline on the golden set and score it.
     python ../eval/run_eval.py --name raw-samples --samples raw
     python ../eval/run_eval.py --model qwen/qwen3.8-27b --name qwen
 
-Needs GROQ_API_KEY. Writes eval/results/<name>.json and prints a summary.
+Needs EVAL_GROQ_API_KEY: a separate Groq account, so evals don't use the demo's quota. Writes eval/results/<name>.json and prints a summary.
 Tables run one after another to respect provider rate limits.
 """
 
@@ -31,6 +31,8 @@ def parse_args():
     p.add_argument("--rules", choices=["on", "off"], default="on")
     p.add_argument("--samples", choices=["masked", "raw"], default="masked")
     p.add_argument("--tables", nargs="*", help="only these tables")
+    p.add_argument("--set", choices=["golden", "holdout"], default="golden",
+                   help="holdout = tables never used to tune prompts")
     return p.parse_args()
 
 
@@ -43,28 +45,39 @@ async def main():
         os.environ["GROQ_MODEL"] = args.model
     os.environ["MONGODB_URI"] = ""  # never write eval runs to a database
 
+    # Evals use their own Groq key so they never spend the live demo's daily quota.
+    from dotenv import load_dotenv
+    load_dotenv(EVAL.parent / "backend" / ".env")
+    eval_key = os.getenv("EVAL_GROQ_API_KEY")
+    if not eval_key:
+        sys.exit("Set EVAL_GROQ_API_KEY in backend/.env (a separate Groq account keeps evals off the demo's quota).")
+    os.environ["GROQ_API_KEY"] = eval_key
+
     import agent
     import usage
     from metrics import score
     from parser import parse_csv
 
-    labels = [json.loads(l) for l in open(EVAL / "golden" / "labels.jsonl", encoding="utf-8")]
+    data = EVAL / args.set
+    labels = [json.loads(l) for l in open(data / "labels.jsonl", encoding="utf-8")]
     tables = args.tables or sorted({l["table"] for l in labels})
     labels = [l for l in labels if l["table"] in tables]
 
     predictions, started = {}, time.perf_counter()
     with usage.track() as u:
         for table in tables:
-            parsed = parse_csv((EVAL / "golden" / f"{table}.csv").read_bytes(), f"{table}.csv")
+            parsed = parse_csv((data / f"{table}.csv").read_bytes(), f"{table}.csv")
             t0 = time.perf_counter()
             meta = await agent.generate_column_metadata(parsed["columns"])
+            if any("per day" in (m.get("generation_error") or "") for m in meta):
+                sys.exit("Daily provider quota exhausted; nothing saved. Re-run after the quota resets.")
             for m in meta:
                 predictions[(table, m["column_name"])] = m
             print(f"  {table:16} {len(meta):3} columns  {time.perf_counter() - t0:5.1f}s", flush=True)
 
     result = score(labels, predictions)
     result["config"] = {"name": args.name, "model": agent.MODEL, "rules": args.rules, "samples": args.samples,
-                        "tables": tables}
+                        "set": args.set, "tables": tables}
     result["usage"] = u.as_dict()
     keep = ("data_type_tag", "sensitivity_tag", "sensitivity_level", "classified_by", "chain", "verified")
     result["predictions"] = [{"table": t, "column": c, **{k: m.get(k) for k in keep}}

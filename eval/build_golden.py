@@ -178,21 +178,70 @@ TABLES = {
 }
 
 
-def main() -> None:
-    OUT.mkdir(exist_ok=True)
+# Held-out set: written after the classify prompt was frozen and never used to
+# change prompts or rules. Scores on it are the honest estimate.
+HOLDOUT = {
+    "loan_applications": [
+        ("application_id", seq(800000), "ID", ["Internal"], "Low"),
+        ("applicant_name", name, "Text", ["PII"], "High"),
+        ("applicant_pan", pan, "ID", ["PII", "Financial"], "High"),
+        ("monthly_income", money(15000, 400000, 0), "Numeric", ["Financial"], "High"),
+        ("cibil_score", lambda: rng.randint(300, 900), "Numeric", ["Financial"], "High"),
+        ("loan_amount", money(50000, 5000000, 0), "Numeric", ["Financial"], "Medium"),
+        ("tenure_months", pick(12, 24, 36, 60, 120), "Categorical", ["Internal"], "Low"),
+        ("application_status", pick("approved", "rejected", "in_review"), "Categorical", ["Internal"], "Low"),
+    ],
+    "telecom_subscribers": [
+        ("subscriber_id", seq(4400), "ID", ["Internal"], "Low"),
+        ("msisdn", lambda: f"91{rng.randint(7000000000, 9999999999)}", "Text", ["PII"], "High"),
+        ("imei", lambda: luhn_complete("35", 15), "ID", ["PII"], "High"),
+        ("circle", pick("Mumbai", "Delhi NCR", "Karnataka", "Tamil Nadu"), "Categorical", ["Internal", "PII"], "Low"),
+        ("plan_name", pick("Unlimited 299", "Unlimited 599", "Postpaid 999"), "Categorical", ["Public"], "Low"),
+        ("data_used_gb", money(0.5, 120, 1), "Numeric", ["Internal"], "Low"),
+        ("activation_date", day, "DateTime", ["Internal"], "Low"),
+    ],
+    "students": [
+        ("roll_no", lambda: f"2023CS{rng.randint(100, 999)}", "ID", ["Internal", "PII"], "Low"),
+        ("student_name", name, "Text", ["PII"], "High"),
+        ("guardian_phone", phone, "Text", ["PII"], "High"),
+        ("cgpa", money(5, 10, 2), "Numeric", ["PII", "Internal"], "Medium"),
+        ("disability_status", pick("None", "Visual impairment", "Hearing impairment"), "Categorical", ["Health"], "High"),
+        ("branch", pick("CSE", "ECE", "ME", "CE"), "Categorical", ["Internal"], "Low"),
+        ("hostel_resident", pick(True, False), "Boolean", ["Internal", "PII"], "Low"),
+    ],
+    "shipments": [
+        ("awb_number", lambda: str(rng.randint(10**11, 10**12 - 1)), "ID", ["Internal"], "Low"),
+        ("consignee_name", name, "Text", ["PII"], "High"),
+        ("delivery_address", lambda: f"{rng.randint(1, 400)}, {rng.choice(['MG Road', 'Park Street', 'Linking Road'])}, {rng.choice(CITIES)}", "Text", ["PII"], "High"),
+        ("weight_kg", money(0.1, 30, 2), "Numeric", ["Internal"], "Low"),
+        ("cod_amount", money(0, 8000, 0), "Numeric", ["Financial"], "Medium"),
+        ("courier_partner", pick("BlueDart", "Delhivery", "Ekart"), "Categorical", ["Internal", "Public"], "Low"),
+        ("delivered_at", day, "DateTime", ["Internal"], "Low"),
+    ],
+}
+
+
+def write_set(tables: dict, out: Path) -> int:
+    out.mkdir(exist_ok=True)
     labels = []
-    for table, spec in TABLES.items():
+    for table, spec in tables.items():
         rows = [[gen() for _, gen, *_ in spec] for _ in range(ROWS)]
-        with open(OUT / f"{table}.csv", "w", newline="", encoding="utf-8") as f:
+        with open(out / f"{table}.csv", "w", newline="", encoding="utf-8") as f:
             w = csv.writer(f)
             w.writerow([c[0] for c in spec])
             w.writerows(rows)
         for col, _, type_tag, tags, level in spec:
             labels.append({"table": table, "column": col, "data_type_tag": type_tag,
                            "sensitivity_tags": tags, "sensitivity_level": level})
-    with open(OUT / "labels.jsonl", "w", encoding="utf-8") as f:
+    with open(out / "labels.jsonl", "w", encoding="utf-8") as f:
         f.writelines(json.dumps(l) + "\n" for l in labels)
-    print(f"{len(TABLES)} tables, {len(labels)} labelled columns -> {OUT}")
+    print(f"{len(tables)} tables, {len(labels)} labelled columns -> {out}")
+    return len(labels)
+
+
+def main() -> None:
+    write_set(TABLES, OUT)
+    write_set(HOLDOUT, OUT.parent / "holdout")
 
 
 if __name__ == "__main__":
