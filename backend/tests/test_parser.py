@@ -84,3 +84,15 @@ def test_random_16_digit_numbers_fail_luhn():
 def test_profile_handles_all_null_column():
     p = profile_series(pd.Series([None, None], dtype=object))
     assert p["null_pct"] == 100.0 and p["distinct_count"] == 0
+
+
+def test_mixed_dialect_file_parses_statement_by_statement():
+    r = parse_sql(MULTI_TABLE_SQL + MYSQL_SQL)
+    assert r["tables"] == ["customers", "orders", "payments"]
+    assert len(r["relationships"]) == 2
+
+
+def test_split_ignores_semicolons_in_strings_and_comments():
+    from parser import split_statements
+    sql = "CREATE TABLE a (x INT COMMENT 'a;b'); -- note; here\nCREATE TABLE b (y INT);"
+    assert len(split_statements(sql)) == 2

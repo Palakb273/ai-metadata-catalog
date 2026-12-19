@@ -1,19 +1,25 @@
 """
 Metadata generation chain.
 
-For every column:
+Columns are processed in batches (one table, up to BATCH_SIZE columns).
+Each step handles the whole batch in one LLM call, and each step's output
+is the next step's input:
 
-    profile ──► classify ──► describe ──► verify ──(fails)──► describe again with feedback
-   (parser)     (LLM #1)     (LLM #2)     (LLM #3)            (one repair attempt)
+    profile ──► classify ──► describe ──► verify ──(rejected)──► repair
+   (parser)    (LLM call 1) (LLM call 2) (LLM call 3)           (call 4, only rejected columns)
 
-Each step returns a typed Pydantic object (structured output via tool
-calling), and each step's output is the next step's input:
-  * classify sees the profile + regex pattern evidence,
-  * describe sees the classification and the table's other columns,
-  * verify checks the description against the samples and profile.
+  * classify sees each column's profile + regex pattern evidence,
+  * describe sees the classifications and the whole table,
+  * verify checks every description against the evidence,
+  * repair rewrites only the descriptions the reviewer rejected.
 
-Columns run concurrently, bounded by a semaphore so we don't hit the
-provider's rate limit.
+Why batches: a per-column chain costs 3-4 calls per column. On a provider
+limit of ~10 requests/minute that is minutes per table; batching makes it
+~4 calls per table regardless of width, and gives the model the whole
+table as context.
+
+Every step returns a typed Pydantic object (structured output via tool
+calling). Columns the model skips in a batch get a flagged fallback.
 """
 
 import asyncio
@@ -25,7 +31,8 @@ from pydantic import BaseModel, Field
 
 log = logging.getLogger(__name__)
 
-MAX_CONCURRENCY = 4
+BATCH_SIZE = 15
+MAX_CONCURRENT_BATCHES = 2
 
 # ── Step output schemas ────────────────────────────────────────────────────────
 
@@ -34,20 +41,35 @@ SensitivityTag = Literal["PII", "Financial", "Health", "Internal", "Public"]
 SensitivityLevel = Literal["High", "Medium", "Low"]
 
 
-class Classification(BaseModel):
+class ColumnClassification(BaseModel):
+    column_name: str
     data_type_tag: DataTypeTag
     sensitivity_tag: SensitivityTag
     sensitivity_level: SensitivityLevel
     reasoning: str = Field(description="One sentence citing the evidence used")
 
 
-class Description(BaseModel):
+class Classifications(BaseModel):
+    items: list[ColumnClassification]
+
+
+class ColumnDescription(BaseModel):
+    column_name: str
     description: str = Field(description="1-2 sentence business description of the column")
 
 
-class Verdict(BaseModel):
+class Descriptions(BaseModel):
+    items: list[ColumnDescription]
+
+
+class ColumnVerdict(BaseModel):
+    column_name: str
     ok: bool = Field(description="True if the description is accurate and consistent with the evidence")
     issues: str = Field(default="", description="What is wrong, if anything")
+
+
+class Verdicts(BaseModel):
+    items: list[ColumnVerdict]
 
 
 T = TypeVar("T", bound=BaseModel)
@@ -56,7 +78,7 @@ StructuredCall = Callable[[Type[T], str, str], Awaitable[T]]
 
 # ── Prompts ────────────────────────────────────────────────────────────────────
 
-CLASSIFY_SYSTEM = """You classify database columns for a data catalog.
+CLASSIFY_SYSTEM = """You classify database columns for a data catalog. Return one item per input column, same column_name.
 Use the evidence: column name, declared/inferred type, profile statistics, regex pattern matches and samples.
 Rules:
 - Regex pattern matches (email, phone, aadhaar, pan, credit_card, ipv4) are strong evidence of PII or Financial data.
@@ -65,71 +87,82 @@ Rules:
 - Surrogate keys (id, *_id) with high unique_ratio are data_type_tag ID and usually Internal.
 - sensitivity_level High = could identify or harm a person or leak money; Medium = internal business data; Low = public."""
 
-DESCRIBE_SYSTEM = """You write data catalog descriptions.
-Write 1-2 plain sentences saying what the column represents in business terms and anything a data user must know
-(format, units, sensitivity). Use the classification and the table context. Do not invent facts not supported by the evidence."""
+DESCRIBE_SYSTEM = """You write data catalog descriptions. Return one item per column, same column_name.
+For each, write 1-2 plain sentences saying what the column represents in business terms and anything a data user
+must know (format, units, sensitivity). Use the classifications and the rest of the table as context.
+Do not invent facts not supported by the evidence."""
 
-VERIFY_SYSTEM = """You are a reviewer checking a data catalog entry.
+VERIFY_SYSTEM = """You review data catalog entries. Return one verdict per column, same column_name.
 Mark ok=false only if the description contradicts the evidence, invents facts (units, formats, meanings not supported),
 is vague boilerplate, or ignores a High sensitivity classification. Otherwise ok=true."""
 
 
-def _evidence(col: dict) -> str:
-    return json.dumps({
-        "column_name": col["column_name"],
-        "table": col.get("table"),
-        "inferred_type": col.get("inferred_type"),
-        "profile": col.get("profile", {}),
-        "sample_values": [str(v)[:80] for v in col.get("sample_values", [])][:5],
-    }, indent=1)
+def _evidence(cols: list[dict]) -> str:
+    return json.dumps([{
+        "column_name": c["column_name"],
+        "inferred_type": c.get("inferred_type"),
+        "profile": c.get("profile", {}),
+        "sample_values": [str(v)[:80] for v in c.get("sample_values", [])][:5],
+    } for c in cols], indent=1)
 
 
-# ── Chain ──────────────────────────────────────────────────────────────────────
-
-async def run_column_chain(col: dict, siblings: list[str], call: StructuredCall) -> dict:
-    """Run classify → describe → verify (→ repair) for one column."""
-    evidence = _evidence(col)
-    trace: list[str] = []
-
-    cls = await call(Classification, CLASSIFY_SYSTEM, f"Column evidence:\n{evidence}")
-    trace.append("classify")
-
-    describe_prompt = (
-        f"Column evidence:\n{evidence}\n\n"
-        f"Classification: {cls.model_dump_json()}\n\n"
-        f"Other columns in the same table: {', '.join(siblings[:40]) or 'none'}"
-    )
-    desc = await call(Description, DESCRIBE_SYSTEM, describe_prompt)
-    trace.append("describe")
-
-    verdict = await call(
-        Verdict, VERIFY_SYSTEM,
-        f"Evidence:\n{evidence}\n\nClassification: {cls.model_dump_json()}\n\nDescription: {desc.description}",
-    )
-    trace.append("verify")
-
-    if not verdict.ok:
-        desc = await call(
-            Description, DESCRIBE_SYSTEM,
-            f"{describe_prompt}\n\nA reviewer rejected this draft: \"{desc.description}\"\n"
-            f"Reviewer feedback: {verdict.issues}\nWrite a corrected description.",
-        )
-        trace.append("repair")
-
-    return {
-        "description": desc.description,
-        "data_type_tag": cls.data_type_tag,
-        "sensitivity_tag": cls.sensitivity_tag,
-        "sensitivity_level": cls.sensitivity_level,
-        "classification_reasoning": cls.reasoning,
-        "verified": verdict.ok,
-        "chain": trace,
-    }
+def _by_name(items: list[BaseModel]) -> dict:
+    return {i.column_name: i for i in items}
 
 
-def _fallback(col: dict, error: Exception) -> dict:
-    """Used only when the chain itself errors; flagged so the UI and logs can show it."""
-    log.warning("chain failed for %s: %s", col.get("column_name"), error)
+# ── Chain over one batch ───────────────────────────────────────────────────────
+
+async def run_batch_chain(cols: list[dict], call: StructuredCall) -> list[dict]:
+    """Run classify → describe → verify (→ repair) for one batch of columns from the same table."""
+    table = cols[0].get("table") or "dataset"
+    evidence = _evidence(cols)
+    names = [c["column_name"] for c in cols]
+
+    cls = _by_name((await call(Classifications, CLASSIFY_SYSTEM,
+                               f"Table: {table}\nColumns:\n{evidence}")).items)
+
+    cls_json = json.dumps([cls[n].model_dump() for n in names if n in cls])
+    describe_prompt = f"Table: {table}\nColumns:\n{evidence}\n\nClassifications:\n{cls_json}"
+    desc = _by_name((await call(Descriptions, DESCRIBE_SYSTEM, describe_prompt)).items)
+
+    drafts = json.dumps({n: desc[n].description for n in names if n in desc})
+    verdicts = _by_name((await call(
+        Verdicts, VERIFY_SYSTEM,
+        f"Evidence:\n{evidence}\n\nClassifications:\n{cls_json}\n\nDescriptions:\n{drafts}",
+    )).items)
+
+    rejected = [n for n in names if n in verdicts and not verdicts[n].ok and n in desc]
+    if rejected:
+        feedback = json.dumps({n: {"draft": desc[n].description, "issues": verdicts[n].issues} for n in rejected})
+        fixed = _by_name((await call(
+            Descriptions, DESCRIBE_SYSTEM,
+            f"{describe_prompt}\n\nA reviewer rejected these drafts. Rewrite ONLY these columns:\n{feedback}",
+        )).items)
+        desc.update({n: fixed[n] for n in rejected if n in fixed})
+
+    results = []
+    for c in cols:
+        n = c["column_name"]
+        if n not in cls or n not in desc:
+            results.append(_fallback(c, "model omitted this column"))
+            continue
+        v = verdicts.get(n)
+        chain = ["classify", "describe", "verify"] + (["repair"] if n in rejected else [])
+        results.append({
+            "description": desc[n].description,
+            "data_type_tag": cls[n].data_type_tag,
+            "sensitivity_tag": cls[n].sensitivity_tag,
+            "sensitivity_level": cls[n].sensitivity_level,
+            "classification_reasoning": cls[n].reasoning,
+            "verified": bool(v and v.ok),
+            "chain": chain,
+        })
+    return results
+
+
+def _fallback(col: dict, reason: str) -> dict:
+    """Used when generation fails for a column; flagged so the UI and logs can show it."""
+    log.warning("chain failed for %s: %s", col.get("column_name"), reason)
     return {
         "description": f"Column '{col['column_name']}' of type {col.get('inferred_type')}. (Generation failed; needs review.)",
         "data_type_tag": "Text",
@@ -138,31 +171,40 @@ def _fallback(col: dict, error: Exception) -> dict:
         "classification_reasoning": "",
         "verified": False,
         "chain": ["failed"],
-        "generation_error": type(error).__name__,
+        "generation_error": reason[:200],
     }
 
 
+def make_batches(columns: list[dict], size: int = BATCH_SIZE) -> list[list[dict]]:
+    """Group columns by table, then chunk each table."""
+    tables: dict = {}
+    for c in columns:
+        tables.setdefault(c.get("table"), []).append(c)
+    return [cols[i:i + size] for cols in tables.values() for i in range(0, len(cols), size)]
+
+
 async def generate_catalog(columns: list[dict], call: StructuredCall) -> list[dict]:
-    """Run the chain for every column concurrently; output order matches input order."""
-    sem = asyncio.Semaphore(MAX_CONCURRENCY)
+    """Run the chain over all batches; output order matches input order."""
+    sem = asyncio.Semaphore(MAX_CONCURRENT_BATCHES)
 
-    def siblings_of(col: dict) -> list[str]:
-        return [c["column_name"] for c in columns
-                if c is not col and c.get("table") == col.get("table")]
-
-    async def one(col: dict) -> dict:
+    async def one(batch: list[dict]) -> list[dict]:
         async with sem:
             try:
-                meta = await run_column_chain(col, siblings_of(col), call)
-            except Exception as e:  # one bad column must not fail the whole catalog
-                meta = _fallback(col, e)
-        return {
-            "column_name": col["column_name"],
-            "table": col.get("table"),
-            "inferred_type": col.get("inferred_type"),
-            "sample_values": col.get("sample_values", []),
-            "profile": col.get("profile", {}),
-            **meta,
-        }
+                return await run_batch_chain(batch, call)
+            except Exception as e:  # one failed batch must not fail the whole catalog
+                return [_fallback(c, f"{type(e).__name__}: {e}") for c in batch]
 
-    return await asyncio.gather(*(one(c) for c in columns))
+    meta_by_id = {}
+    batches = make_batches(columns)
+    for batch, metas in zip(batches, await asyncio.gather(*(one(b) for b in batches))):
+        for col, meta in zip(batch, metas):
+            meta_by_id[id(col)] = meta
+
+    return [{
+        "column_name": c["column_name"],
+        "table": c.get("table"),
+        "inferred_type": c.get("inferred_type"),
+        "sample_values": c.get("sample_values", []),
+        "profile": c.get("profile", {}),
+        **meta_by_id[id(c)],
+    } for c in columns]

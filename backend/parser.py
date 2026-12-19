@@ -137,6 +137,32 @@ def _parse_statements(sql_text: str, dialect: str | None):
     raise ValueError(f"Could not parse SQL: {last_error}")
 
 
+def split_statements(sql_text: str) -> list[str]:
+    """Split on ';' outside quotes/comments, so each statement can use its own dialect."""
+    out, buf, quote, i = [], [], None, 0
+    while i < len(sql_text):
+        ch = sql_text[i]
+        if quote:
+            buf.append(ch)
+            if ch == quote:
+                quote = None
+        elif ch in "'\"`":
+            quote = ch
+            buf.append(ch)
+        elif sql_text.startswith("--", i):
+            end = sql_text.find("\n", i)
+            i = len(sql_text) if end == -1 else end
+            continue
+        elif ch == ";":
+            out.append("".join(buf))
+            buf = []
+        else:
+            buf.append(ch)
+        i += 1
+    out.append("".join(buf))
+    return [s.strip() for s in out if s.strip()]
+
+
 def parse_sql(sql_text: str, dialect: str | None = None) -> dict:
     """
     Parse one or more CREATE TABLE statements.
@@ -147,7 +173,9 @@ def parse_sql(sql_text: str, dialect: str | None = None) -> dict:
     if not sql_text or not sql_text.strip():
         raise ValueError("SQL schema text is empty")
 
-    statements = _parse_statements(sql_text.strip(), dialect)
+    statements = []
+    for stmt in split_statements(sql_text):
+        statements.extend(_parse_statements(stmt, dialect))
     creates = [s for s in statements if isinstance(s, exp.Create) and s.kind == "TABLE"]
     if not creates:
         raise ValueError("No CREATE TABLE statements found in the SQL schema")

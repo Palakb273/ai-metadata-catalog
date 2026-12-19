@@ -1,14 +1,17 @@
 """
-LLM wiring: Groq (Llama 3.3 70B) for the metadata chain and the RAG chat.
+LLM wiring: Groq (gpt-oss-120b by default; set GROQ_MODEL to change) for the metadata chain and the RAG chat.
 
 The chain logic lives in pipeline.py, retrieval in rag.py and memory in
 memory.py; this module connects them to the real model and the database.
 """
 
+import asyncio
 import json
 import os
+import re
 from typing import Type, TypeVar
 
+import groq
 from dotenv import load_dotenv
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
 from langchain_groq import ChatGroq
@@ -21,17 +24,42 @@ from pipeline import generate_catalog
 
 load_dotenv()
 
-MODEL = os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile")
+MODEL = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
 
-llm = ChatGroq(model=MODEL, api_key=os.getenv("GROQ_API_KEY"), temperature=0.1, max_tokens=1024)
+llm = ChatGroq(model=MODEL, api_key=os.getenv("GROQ_API_KEY"), temperature=0.1,
+               max_tokens=8192)  # batches + reasoning tokens need room; 1024 truncated JSON
 
 T = TypeVar("T", bound=BaseModel)
 
 
+MAX_ATTEMPTS = 5
+
+
+def _retry_after(error: Exception) -> float:
+    """Seconds Groq asks us to wait ("try again in 1m2.5s"), defaulting to 5s."""
+    m = re.search(r"try again in (?:(\d+)m)?([\d.]+)s", str(error))
+    return (int(m.group(1) or 0) * 60 + float(m.group(2))) if m else 5.0
+
+
+async def _with_backoff(make_call):
+    """Retry rate limits (waiting as long as the provider says) and malformed tool output."""
+    for attempt in range(1, MAX_ATTEMPTS + 1):
+        try:
+            return await make_call()
+        except groq.RateLimitError as e:
+            if attempt == MAX_ATTEMPTS:
+                raise
+            await asyncio.sleep(min(_retry_after(e) + 0.5, 60))
+        except (groq.BadRequestError, ValueError):  # e.g. tool call failed schema validation
+            if attempt >= 2:
+                raise
+
+
 async def structured_call(schema: Type[T], system: str, user: str) -> T:
     """One LLM call whose output is validated into `schema` (tool-calling under the hood)."""
-    runnable = llm.with_structured_output(schema).with_retry(stop_after_attempt=3)
-    return await runnable.ainvoke([SystemMessage(content=system), HumanMessage(content=user)])
+    runnable = llm.with_structured_output(schema)
+    messages = [SystemMessage(content=system), HumanMessage(content=user)]
+    return await _with_backoff(lambda: runnable.ainvoke(messages))
 
 
 async def generate_column_metadata(columns: list) -> list:
@@ -75,7 +103,7 @@ _fallback_store = memory.InMemoryStore()
 
 
 async def _text(system: str, user: str) -> str:
-    out = await llm.ainvoke([SystemMessage(content=system), HumanMessage(content=user)])
+    out = await _with_backoff(lambda: llm.ainvoke([SystemMessage(content=system), HumanMessage(content=user)]))
     return str(out.content).strip()
 
 
@@ -120,7 +148,8 @@ async def chat_with_metadata(message: str, metadata: list, session_id: str,
     )
     history = [HumanMessage(content=m["content"]) if m["role"] == "user" else AIMessage(content=m["content"])
                for m in recent]
-    response = await llm.ainvoke([SystemMessage(content=system), *history, HumanMessage(content=message)])
+    response = await _with_backoff(
+        lambda: llm.ainvoke([SystemMessage(content=system), *history, HumanMessage(content=message)]))
     answer = str(response.content)
 
     await memory.append_turn(store, doc, message, answer, _summarise)
