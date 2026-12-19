@@ -19,7 +19,9 @@ load_dotenv()
 
 from parser import parse_csv, parse_sql
 from agent import generate_column_metadata, chat_with_metadata, clear_chat_memory, index_catalog
-from mongo_client import save_catalog_entry, get_user_history
+import review
+from mongo_client import (add_review_example, get_catalog, get_user_history, mongo_enabled,
+                          replace_catalog_column, save_catalog_entry)
 from security import (MAX_CHAT_CHARS, MAX_COLUMNS, MAX_CSV_BYTES, MAX_SQL_CHARS,
                       origin_regex, rate_limit, server_error, validate_user_id)
 
@@ -155,7 +157,7 @@ async def generate_metadata(
     try:
         # Generate metadata using the LLM agent
         with usage.track() as llm_usage:
-            metadata = await generate_column_metadata(body.columns)
+            metadata = await generate_column_metadata(body.columns, user_id)
 
         # Save to MongoDB
         try:
@@ -239,6 +241,43 @@ async def history(request: Request):
         return {"entries": entries}
     except Exception as e:
         raise server_error("History", e)
+
+
+# ── Review loop ────────────────────────────────────────────────────────────────
+
+def _own_catalog(user_id: str, catalog_id: str) -> dict:
+    if not mongo_enabled():
+        raise HTTPException(status_code=503, detail="Reviews need a database (set MONGODB_URI)")
+    catalog = get_catalog(user_id, catalog_id)
+    if catalog is None:
+        raise HTTPException(status_code=404, detail="Catalog not found")
+    return catalog
+
+
+@app.get("/catalogs/{catalog_id}/review-queue")
+async def get_review_queue(catalog_id: str, request: Request):
+    """Columns ordered by how likely they are to need a human decision."""
+    catalog = _own_catalog(get_user_id(request), catalog_id)
+    return {"catalog_id": catalog_id, "items": review.review_queue(catalog["metadata"])}
+
+
+@app.post("/catalogs/{catalog_id}/review")
+async def review_column(catalog_id: str, body: review.ReviewRequest, request: Request):
+    """Approve or correct one column; the decision also becomes a few-shot example."""
+    user_id = get_user_id(request)
+    catalog = _own_catalog(user_id, catalog_id)
+    col = next((c for c in catalog["metadata"] if c["column_name"] == body.column_name), None)
+    if col is None:
+        raise HTTPException(status_code=404, detail="Column not found in this catalog")
+    try:
+        updated = review.apply_review(col, body)
+        replace_catalog_column(user_id, catalog_id, updated)
+        add_review_example(review.make_example(user_id, updated))
+        metadata = [updated if c["column_name"] == body.column_name else c for c in catalog["metadata"]]
+        index_catalog(catalog_id, user_id, metadata)  # keep chat retrieval in step with the edit
+    except Exception as e:
+        raise server_error("Review", e)
+    return {"column": updated}
 
 
 # ── Error Handlers ─────────────────────────────────────────────────────────────

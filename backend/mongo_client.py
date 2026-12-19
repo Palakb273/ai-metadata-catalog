@@ -81,3 +81,39 @@ def get_user_history(user_id: str) -> list:
         return []
     cursor = collection.find({"user_id": user_id}, {"_id": 0}).sort("created_at", DESCENDING)
     return list(cursor)
+
+
+# ── Review loop ────────────────────────────────────────────────────────────────
+
+MAX_EXAMPLES = 500  # most recent decisions used for few-shot retrieval
+
+
+def get_catalog(user_id: str, catalog_id: str) -> dict | None:
+    """A user's own catalog; another user's id returns None, same as a missing one."""
+    collection = get_collection("catalog_entries")
+    if collection is None:
+        return None
+    return collection.find_one({"id": catalog_id, "user_id": user_id}, {"_id": 0})
+
+
+def replace_catalog_column(user_id: str, catalog_id: str, column: dict) -> bool:
+    collection = get_collection("catalog_entries")
+    result = collection.update_one(
+        {"id": catalog_id, "user_id": user_id, "metadata.column_name": column["column_name"]},
+        {"$set": {"metadata.$": column}},
+    )
+    return result.modified_count == 1
+
+
+def add_review_example(example: dict) -> None:
+    collection = get_collection("review_examples")
+    # One example per (user, column text): a newer decision replaces an older one.
+    collection.replace_one({"user_id": example["user_id"], "text": example["text"]}, example, upsert=True)
+
+
+def get_review_examples(user_id: str) -> list[dict]:
+    collection = get_collection("review_examples")
+    if collection is None:
+        return []
+    return list(collection.find({"user_id": user_id}, {"_id": 0})
+                .sort("created_at", DESCENDING).limit(MAX_EXAMPLES))

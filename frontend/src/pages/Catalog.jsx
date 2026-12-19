@@ -1,14 +1,17 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import MetadataTable from '../components/Table'
 import ChatPanel from '../components/ChatPanel'
 import ColumnCard from '../components/ColumnCard'
+import { fetchReviewQueue } from '../lib/api'
 
 export default function Catalog() {
   const location = useLocation()
   const navigate = useNavigate()
-  // The catalog arrives with the navigation and doesn't change on this page.
-  const metadata = location.state?.metadata || []
+  // The catalog arrives with the navigation; reviews update it in place.
+  const [metadata, setMetadata] = useState(location.state?.metadata || [])
+  const [queue, setQueue] = useState({})  // column_name -> { priority, reason }
+  const [reviewOrder, setReviewOrder] = useState(false)
   const schemaName = location.state?.schemaName || ''
   const relationships = location.state?.relationships || []
   const catalogId = location.state?.catalogId || null
@@ -16,6 +19,27 @@ export default function Catalog() {
   const [filterSensitivity, setFilterSensitivity] = useState('All')
   const [searchQuery, setSearchQuery] = useState('')
   const [viewMode, setViewMode] = useState('table')
+
+  // Saved catalogs get a review queue; unsaved ones (no database) don't.
+  useEffect(() => {
+    if (!catalogId) return
+    let active = true
+    fetchReviewQueue(catalogId)
+      .then((data) => {
+        if (active) setQueue(Object.fromEntries(data.items.map((i) => [i.column_name, i])))
+      })
+      .catch(() => {})  // the catalog still works without its queue
+    return () => { active = false }
+  }, [catalogId])
+
+  const handleReviewed = (updated) => {
+    setMetadata((cols) => cols.map((c) => (c.column_name === updated.column_name ? updated : c)))
+    setQueue((q) => ({ ...q, [updated.column_name]: { priority: 9, reason: 'already reviewed' } }))
+  }
+
+  const needsReview = Object.values(queue).filter((i) => i.priority < 5).length
+  // Past steward decisions are added per table prompt, so this is a catalog-level number.
+  const guidedBy = Math.max(0, ...metadata.map((c) => c.guided_by_reviews || 0))
 
   const exportAsCSV = () => {
     if (!metadata || metadata.length === 0) return
@@ -186,6 +210,25 @@ export default function Catalog() {
           </select>
         </div>
 
+        {/* Review bar: saved catalogs only */}
+        {catalogId && Object.keys(queue).length > 0 && (
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3" id="review-bar">
+            <p className="text-sm text-amber-800">
+              {needsReview > 0
+                ? `${needsReview} column${needsReview !== 1 ? 's need' : ' needs'} a human decision. Corrections teach the model for your future catalogs.`
+                : 'No columns are flagged for review.'}
+              {guidedBy > 0 && ` Classified with ${guidedBy} similar past review decision${guidedBy !== 1 ? 's' : ''} from your team.`}
+            </p>
+            <button
+              type="button"
+              onClick={() => { setViewMode('cards'); setReviewOrder(true) }}
+              className="text-sm px-3 py-2 rounded-lg bg-white border border-amber-300 text-amber-800 hover:bg-amber-100"
+            >
+              Review in priority order
+            </button>
+          </div>
+        )}
+
         {/* Table or Cards View */}
         {viewMode === 'table' ? (
           <MetadataTable
@@ -207,8 +250,15 @@ export default function Catalog() {
                 if (filterSensitivity !== 'All') pass = pass && col.sensitivity_tag === filterSensitivity
                 return pass
               })
+              .sort((a, b) => (reviewOrder ? (queue[a.column_name]?.priority ?? 5) - (queue[b.column_name]?.priority ?? 5) : 0))
               .map((col, idx) => (
-                <ColumnCard key={col.column_name + idx} column={col} />
+                <ColumnCard
+                  key={col.column_name + idx}
+                  column={col}
+                  catalogId={catalogId}
+                  reviewReason={queue[col.column_name]?.reason}
+                  onReviewed={handleReviewed}
+                />
               ))}
           </div>
         )}

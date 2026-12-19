@@ -86,3 +86,19 @@ export async function fetchHistory() {
 }
 
 export default api
+
+/**
+ * Review queue for a saved catalog: columns ordered by how likely they need a human decision.
+ */
+export async function fetchReviewQueue(catalogId) {
+  const response = await api.get(`/catalogs/${encodeURIComponent(catalogId)}/review-queue`)
+  return response.data
+}
+
+/**
+ * Approve a column, or correct its tags/level/description. Returns the updated column.
+ */
+export async function reviewColumn(catalogId, review) {
+  const response = await api.post(`/catalogs/${encodeURIComponent(catalogId)}/review`, review)
+  return response.data.column
+}

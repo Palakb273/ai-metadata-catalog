@@ -150,14 +150,17 @@ def _by_name(items: list[BaseModel]) -> dict:
 
 # ── Chain over one batch ───────────────────────────────────────────────────────
 
-async def run_batch_chain(cols: list[dict], call: StructuredCall) -> list[dict]:
-    """Run classify → describe → verify (→ repair) for one batch of columns from the same table."""
+async def run_batch_chain(cols: list[dict], call: StructuredCall, few_shot: str = "") -> list[dict]:
+    """
+    Run classify → describe → verify (→ repair) for one batch of columns from the same table.
+    few_shot: past reviewer decisions on similar columns, appended to the classify prompt.
+    """
     table = cols[0].get("table") or "dataset"
     evidence = _evidence(cols)
     names = [c["column_name"] for c in cols]
 
     routed = routing_mode() == "escalate"
-    cls = _by_name((await call(Classifications, CLASSIFY_SYSTEM, f"Table: {table}\nColumns:\n{evidence}",
+    cls = _by_name((await call(Classifications, CLASSIFY_SYSTEM, f"Table: {table}\nColumns:\n{evidence}{few_shot}",
                                tier="small" if routed else "large")).items)
     classified_with = {n: "small" if routed else "large" for n in cls}
     escalated = {}
@@ -170,7 +173,8 @@ async def run_batch_chain(cols: list[dict], call: StructuredCall) -> list[dict]:
             subset = [by_name[n] for n in names if n in escalated]
             second = _by_name((await call(
                 Classifications, CLASSIFY_SYSTEM,
-                f"Table: {table}\nColumns:\n{_evidence(subset)}\n\nOther columns in the table: {', '.join(names)}",
+                f"Table: {table}\nColumns:\n{_evidence(subset)}\n\nOther columns in the table: {', '.join(names)}"
+                f"{few_shot}",
                 tier="large")).items)
             for n in escalated:
                 if n in second:
@@ -214,6 +218,7 @@ async def run_batch_chain(cols: list[dict], call: StructuredCall) -> list[dict]:
             "verified": bool(v and v.ok),
             "chain": chain,
             "classified_with": classified_with.get(n, "large"),
+            "guided_by_reviews": few_shot.count("\n- "),  # past steward decisions in the classify prompt
             "escalation_reason": escalated.get(n),
         }))
     return results
@@ -242,14 +247,18 @@ def make_batches(columns: list[dict], size: int = BATCH_SIZE) -> list[list[dict]
     return [cols[i:i + size] for cols in tables.values() for i in range(0, len(cols), size)]
 
 
-async def generate_catalog(columns: list[dict], call: StructuredCall) -> list[dict]:
-    """Run the chain over all batches; output order matches input order."""
+async def generate_catalog(columns: list[dict], call: StructuredCall,
+                           few_shot_for: Callable[[list[dict]], str] | None = None) -> list[dict]:
+    """
+    Run the chain over all batches; output order matches input order.
+    few_shot_for(batch) returns past-decision context for that batch (optional).
+    """
     sem = asyncio.Semaphore(MAX_CONCURRENT_BATCHES)
 
     async def one(batch: list[dict]) -> list[dict]:
         async with sem:
             try:
-                return await run_batch_chain(batch, call)
+                return await run_batch_chain(batch, call, few_shot_for(batch) if few_shot_for else "")
             except Exception as e:  # one failed batch must not fail the whole catalog
                 return [_fallback(c, f"{type(e).__name__}: {e}") for c in batch]
 
