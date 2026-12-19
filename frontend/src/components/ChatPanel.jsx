@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from 'react'
 import { sendChatMessage } from '../lib/api'
 
-export default function ChatPanel({ metadata }) {
+export default function ChatPanel({ metadata, catalogId }) {
   const [messages, setMessages] = useState([])
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
@@ -28,11 +28,11 @@ export default function ChatPanel({ metadata }) {
     setLoading(true)
 
     try {
-      const response = await sendChatMessage(text, metadata, sessionId)
+      const response = await sendChatMessage(text, metadata, sessionId, catalogId)
       if (response.session_id && !sessionId) {
         setSessionId(response.session_id)
       }
-      const aiMessage = { role: 'assistant', content: response.response, timestamp: Date.now() }
+      const aiMessage = { role: 'assistant', content: response.response, sources: response.sources || [], timestamp: Date.now() }
       setMessages((prev) => [...prev, aiMessage])
     } catch (err) {
       setError(err.message)
@@ -115,6 +115,20 @@ export default function ChatPanel({ metadata }) {
               }`}
             >
               <p className="whitespace-pre-wrap">{msg.content}</p>
+              {msg.sources?.length > 0 && (
+                <div className="mt-2 pt-2 border-t border-surface-100 flex flex-wrap gap-1.5" aria-label="Retrieved columns">
+                  <span className="text-xs text-surface-400">Sources:</span>
+                  {msg.sources.map((s) => (
+                    <span
+                      key={s.column}
+                      title={`similarity ${s.score}`}
+                      className={`text-xs font-mono px-1.5 py-0.5 rounded ${s.sensitivity_level === 'High' ? 'bg-red-50 text-red-700' : 'bg-surface-100 text-surface-600'}`}
+                    >
+                      {s.column}
+                    </span>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         ))}

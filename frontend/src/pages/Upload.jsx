@@ -64,7 +64,8 @@ export default function Upload() {
       setStatusMessage('Generating AI metadata... This may take a moment.')
       const result = await generateMetadata(
         parsed.schema_name || schemaName || 'Untitled Schema',
-        parsed.columns
+        parsed.columns,
+        parsed.relationships || []
       )
 
       // Navigate to catalog with generated data
@@ -73,6 +74,8 @@ export default function Upload() {
           metadata: result.metadata,
           schemaName: result.schema_name || parsed.schema_name,
           rawSchema: parsed.columns,
+          relationships: result.relationships || [],
+          catalogId: result.catalog_id,
         },
       })
     } catch (err) {

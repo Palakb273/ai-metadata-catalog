@@ -1,0 +1,74 @@
+"""API tests: real FastAPI app and real chat flow, with the LLM and embedder faked."""
+
+from types import SimpleNamespace
+
+import pytest
+from fastapi.testclient import TestClient
+
+import agent
+import main
+import rag
+from tests.fakes import FakeChain, fake_embed
+from tests.test_rag_memory import CATALOG
+
+H = {"X-User-Id": "user-1"}
+
+
+class FakeLLM:
+    def __init__(self):
+        self.prompts = []
+
+    async def ainvoke(self, messages):
+        self.prompts.append(messages)
+        system = messages[0].content
+        if system.startswith("Rewrite"):
+            return SimpleNamespace(content="customer email column")
+        return SimpleNamespace(content="[customers.email] is PII.")
+
+
+@pytest.fixture
+def client(monkeypatch):
+    fake_llm = FakeLLM()
+    monkeypatch.setattr(agent, "llm", fake_llm)
+    monkeypatch.setattr(agent, "structured_call", FakeChain())
+    monkeypatch.setattr(rag, "default_embedder", fake_embed)
+    monkeypatch.setattr(agent.rag, "local_index", lambda md: rag.LocalIndex(md, fake_embed))
+    agent._fallback_store = agent.memory.InMemoryStore()
+    c = TestClient(main.app)
+    c.fake_llm = fake_llm
+    return c
+
+
+def test_sql_upload_returns_relationships(client):
+    r = client.post("/upload/sql", headers=H, json={
+        "sql_text": "CREATE TABLE a (id INT PRIMARY KEY); CREATE TABLE b (id INT, a_id INT REFERENCES a(id));"})
+    assert r.status_code == 200
+    assert r.json()["relationships"][0]["to_table"] == "a"
+
+
+def test_generate_metadata_runs_chain_without_database(client, monkeypatch):
+    monkeypatch.setattr(main, "generate_column_metadata", lambda cols: agent.generate_catalog(cols, FakeChain()))
+    r = client.post("/generate-metadata", headers=H, json={
+        "schema_name": "users",
+        "columns": [{"column_name": "email", "inferred_type": "String", "sample_values": ["a@x.com"]}]})
+    body = r.json()
+    assert r.status_code == 200
+    assert body["metadata"][0]["chain"] == ["classify", "describe", "verify"]
+    assert body["saved"] is False and body["catalog_id"] is None
+
+
+def test_chat_is_grounded_cites_sources_and_remembers(client):
+    first = client.post("/chat", headers=H, json={"message": "Which column has the customer email address?", "metadata": CATALOG}).json()
+    assert first["sources"][0]["column"] == "customers.email"
+    system_prompt = client.fake_llm.prompts[-1][0].content
+    assert "Customer email address" in system_prompt and "Total columns: 3" in system_prompt
+
+    second = client.post("/chat", headers=H, json={
+        "message": "is it safe to share?", "metadata": CATALOG, "session_id": first["session_id"]}).json()
+    assert second["search_query"] == "customer email column"  # follow-up rewritten using memory
+    answer_call = client.fake_llm.prompts[-1]
+    assert [m.content for m in answer_call[1:3]] == ["Which column has the customer email address?", "[customers.email] is PII."]
+
+
+def test_missing_user_header_is_rejected(client):
+    assert client.post("/chat", json={"message": "hi", "metadata": []}).status_code == 400

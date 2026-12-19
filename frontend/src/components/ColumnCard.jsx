@@ -31,6 +31,18 @@ export default function ColumnCard({ column }) {
 
       <p className="text-sm text-surface-600 leading-relaxed mb-3">{column.description}</p>
 
+      {column.verified !== undefined && (
+        <p className="text-xs mb-3" title={column.chain?.join(' → ')}>
+          <span className={column.verified ? 'text-emerald-700' : 'text-amber-700'}>
+            {column.verified ? 'Verified by reviewer step' : 'Needs human review'}
+          </span>
+          {column.chain?.includes('repair') && <span className="text-surface-400"> · repaired once</span>}
+          {column.classification_reasoning && (
+            <span className="block text-surface-400 mt-0.5">Why: {column.classification_reasoning}</span>
+          )}
+        </p>
+      )}
+
       <div className="flex items-center gap-2">
         <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${typeStyle}`}>
           {column.data_type_tag}
