@@ -39,7 +39,12 @@ def _is_phone(value: str) -> bool:
     """10-15 actual digits (not characters), and not a date like 2025-01-14."""
     if not _PHONE_CHARS.match(value) or _ISO_DATE.match(value):
         return False
-    return 10 <= sum(c.isdigit() for c in value) <= 15
+    digits = sum(c.isdigit() for c in value)
+    if value.isdigit():
+        # A bare digit run is usually an account/order/reference number. Only
+        # accept shapes a phone actually has: 10 digits, 0 + 10, or 91 + 10.
+        return digits == 10 or (digits == 11 and value[0] == "0") or (digits == 12 and value.startswith("91"))
+    return 10 <= digits <= 15
 
 
 # name -> predicate over a single string value

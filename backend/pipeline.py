@@ -255,12 +255,23 @@ async def generate_catalog(columns: list[dict], call: StructuredCall,
     """
     sem = asyncio.Semaphore(MAX_CONCURRENT_BATCHES)
 
+    async def attempt(batch: list[dict]) -> list[dict]:
+        try:
+            return await run_batch_chain(batch, call, few_shot_for(batch) if few_shot_for else "")
+        except Exception as e:  # one failed batch must not fail the whole catalog
+            reason = f"{type(e).__name__}: {e}"
+            # Malformed output on a big batch often succeeds on a smaller one, so
+            # bisect down to single columns. A daily quota error can't be fixed by
+            # retrying, so don't spend more requests on it.
+            if len(batch) > 1 and "per day" not in reason:
+                log.info("batch of %d failed (%s); splitting", len(batch), type(e).__name__)
+                mid = len(batch) // 2
+                return await attempt(batch[:mid]) + await attempt(batch[mid:])
+            return [_fallback(c, reason) for c in batch]
+
     async def one(batch: list[dict]) -> list[dict]:
         async with sem:
-            try:
-                return await run_batch_chain(batch, call, few_shot_for(batch) if few_shot_for else "")
-            except Exception as e:  # one failed batch must not fail the whole catalog
-                return [_fallback(c, f"{type(e).__name__}: {e}") for c in batch]
+            return await attempt(batch)
 
     meta_by_id = {}
     batches = make_batches(columns)

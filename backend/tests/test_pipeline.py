@@ -94,3 +94,36 @@ def test_routing_off_uses_large_model_everywhere(monkeypatch):
     out = run(generate_catalog(COLUMNS, fake))
     assert all(t == "large" for _, t in fake.tiers) and len(fake.calls) == 3
     assert out[1]["escalation_reason"] is None
+
+
+def test_failed_batch_is_split_until_it_succeeds():
+    """A call that breaks on big batches (malformed JSON) still yields every column."""
+    big = FakeChain()
+    calls = []
+
+    async def flaky(schema, system, user, tier="large"):
+        n = user.count('"column_name"') or user.count("column_name")
+        calls.append(n)
+        if n > 2:
+            raise ValueError("Failed to parse tool call arguments as JSON")
+        return await big(schema, system, user, tier)
+
+    cols = [{"column_name": f"c{i}", "table": "t", "inferred_type": "String", "sample_values": [], "profile": {}}
+            for i in range(7)]
+    out = asyncio.run(generate_catalog(cols, flaky))
+    assert [c["column_name"] for c in out] == [f"c{i}" for i in range(7)]
+    assert not any(c.get("generation_error") for c in out)
+    assert max(calls) > 2  # the first attempt was the whole table
+
+
+def test_daily_quota_errors_are_not_split():
+    calls = []
+
+    async def quota(schema, system, user, tier="large"):
+        calls.append(1)
+        raise RuntimeError("Rate limit reached ... tokens per day (TPD)")
+
+    cols = [{"column_name": f"c{i}", "table": "t", "inferred_type": "String", "sample_values": [], "profile": {}}
+            for i in range(6)]
+    out = asyncio.run(generate_catalog(cols, quota))
+    assert len(calls) == 1 and all(c.get("generation_error") for c in out)

@@ -1,6 +1,6 @@
 import { useState, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { uploadCSV, uploadSQL, generateMetadata } from '../lib/api'
+import { uploadCSV, uploadSQL, connectPostgres, generateMetadata } from '../lib/api'
 import Spinner from '../components/Spinner'
 
 export default function Upload() {
@@ -8,6 +8,9 @@ export default function Upload() {
   const [schemaName, setSchemaName] = useState('')
   const [file, setFile] = useState(null)
   const [sqlText, setSqlText] = useState('')
+  const [dsn, setDsn] = useState('')
+  const [dbSchema, setDbSchema] = useState('public')
+  const [dbTables, setDbTables] = useState('')
   const [loading, setLoading] = useState(false)
   const [statusMessage, setStatusMessage] = useState('')
   const [error, setError] = useState(null)
@@ -46,6 +49,10 @@ export default function Upload() {
       setError('Please paste a SQL schema')
       return
     }
+    if (activeTab === 'db' && !/^postgres(ql)?:\/\//.test(dsn.trim())) {
+      setError('Enter a postgresql:// connection string')
+      return
+    }
 
     setLoading(true)
 
@@ -56,6 +63,11 @@ export default function Upload() {
 
       if (activeTab === 'csv') {
         parsed = await uploadCSV(file, schemaName)
+      } else if (activeTab === 'db') {
+        setStatusMessage('Reading live schema (read-only)...')
+        const tables = dbTables.split(',').map((t) => t.trim()).filter(Boolean)
+        parsed = await connectPostgres(dsn.trim(), dbSchema.trim(), tables)
+        setDsn('') // don't keep the credentials in page state longer than needed
       } else {
         parsed = await uploadSQL(sqlText, schemaName)
       }
@@ -153,6 +165,25 @@ export default function Upload() {
                 <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary-500 rounded-full" />
               )}
             </button>
+            <button
+              id="tab-db"
+              onClick={() => { setActiveTab('db'); setError(null) }}
+              className={`flex-1 py-3.5 px-4 text-sm font-medium transition-all duration-200 relative ${
+                activeTab === 'db'
+                  ? 'text-primary-600 bg-white'
+                  : 'text-surface-500 hover:text-surface-700'
+              }`}
+            >
+              <span className="flex items-center justify-center gap-2">
+                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M4 7c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zm0 0v10c0 1.7 3.6 3 8 3s8-1.3 8-3V7M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3" />
+                </svg>
+                Connect Postgres
+              </span>
+              {activeTab === 'db' && (
+                <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary-500 rounded-full" />
+              )}
+            </button>
           </div>
 
           <div className="p-6">
@@ -235,6 +266,35 @@ export default function Upload() {
                   rows={12}
                   className="w-full rounded-xl border border-surface-200 px-4 py-3 text-sm font-mono text-surface-700 placeholder:text-surface-400 focus:outline-none focus:ring-2 focus:ring-primary-500/30 focus:border-primary-400 transition-all duration-200 bg-surface-50 resize-y"
                 />
+              </div>
+            )}
+
+            {/* Live database */}
+            {activeTab === 'db' && (
+              <div className="space-y-4">
+                <div>
+                  <label htmlFor="db-dsn" className="block text-sm font-medium text-surface-700 mb-1.5">Connection string</label>
+                  <input id="db-dsn" type="password" autoComplete="off" spellCheck={false} value={dsn}
+                    onChange={(e) => setDsn(e.target.value)}
+                    placeholder="postgresql://readonly_user:password@host:5432/dbname"
+                    className="w-full rounded-xl border border-surface-200 px-4 py-2.5 text-sm text-surface-800 placeholder:text-surface-400 focus:outline-none focus:ring-2 focus:ring-primary-500/30 focus:border-primary-400 transition-all duration-200 font-mono" />
+                  <p className="mt-1.5 text-xs text-surface-400">
+                    Use a read-only user. Queries run in a read-only transaction, sample at most 200 rows per table,
+                    and the connection string is never stored.
+                  </p>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label htmlFor="db-schema" className="block text-sm font-medium text-surface-700 mb-1.5">Schema</label>
+                    <input id="db-schema" type="text" value={dbSchema} onChange={(e) => setDbSchema(e.target.value)}
+                      placeholder="public" className="w-full rounded-xl border border-surface-200 px-4 py-2.5 text-sm text-surface-800 placeholder:text-surface-400 focus:outline-none focus:ring-2 focus:ring-primary-500/30 focus:border-primary-400 transition-all duration-200" />
+                  </div>
+                  <div>
+                    <label htmlFor="db-tables" className="block text-sm font-medium text-surface-700 mb-1.5">Tables (optional)</label>
+                    <input id="db-tables" type="text" value={dbTables} onChange={(e) => setDbTables(e.target.value)}
+                      placeholder="customers, orders" className="w-full rounded-xl border border-surface-200 px-4 py-2.5 text-sm text-surface-800 placeholder:text-surface-400 focus:outline-none focus:ring-2 focus:ring-primary-500/30 focus:border-primary-400 transition-all duration-200" />
+                  </div>
+                </div>
               </div>
             )}
 
