@@ -24,6 +24,7 @@ from agent import llm as agent_llm
 import review
 import sql_agent
 import compliance
+import exports
 from connectors import postgres
 from fastapi.concurrency import run_in_threadpool
 from mongo_client import (add_review_example, get_catalog, get_user_history, mongo_enabled,
@@ -381,6 +382,37 @@ async def compliance_report(body: ComplianceRequest, request: Request, format: s
     """Same report for a catalog that was never saved (no database configured)."""
     get_user_id(request)
     return _compliance_response(body.metadata, body.schema_name, format)
+
+
+EXPORT_FORMATS = ("dbt", "openmetadata")
+
+
+class ExportRequest(BaseModel):
+    metadata: list[dict] = Field(..., max_length=2000)
+    schema_name: str = ""
+
+
+def _export_response(fmt: str, metadata: list[dict], schema_name: str, request: Request):
+    if fmt == "dbt":
+        return PlainTextResponse(exports.to_dbt(metadata, schema_name), media_type="application/yaml")
+    if fmt == "openmetadata":
+        q = request.query_params
+        return exports.to_openmetadata(metadata, q.get("service", "my_service"),
+                                       q.get("database", "my_database"), q.get("schema", schema_name or "public"))
+    raise HTTPException(status_code=400, detail=f"Unknown format; use one of {', '.join(EXPORT_FORMATS)}")
+
+
+@app.get("/catalogs/{catalog_id}/export/{fmt}")
+async def export_catalog(catalog_id: str, fmt: str, request: Request):
+    """Export a saved catalog as dbt schema.yml or OpenMetadata table patches."""
+    catalog = _own_catalog(get_user_id(request), catalog_id)
+    return _export_response(fmt, catalog["metadata"], catalog.get("schema_name", ""), request)
+
+
+@app.post("/export/{fmt}")
+async def export_unsaved(fmt: str, body: ExportRequest, request: Request):
+    get_user_id(request)
+    return _export_response(fmt, body.metadata, body.schema_name, request)
 
 
 # ── Error Handlers ─────────────────────────────────────────────────────────────

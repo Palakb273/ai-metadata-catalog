@@ -18,6 +18,7 @@ Upload a CSV or SQL schema and get a governed data catalog: every column profile
 | **Connect** | Point it at a live PostgreSQL database: it reads structure, foreign keys and column comments from the system catalog and samples up to 200 rows per table, inside a read-only transaction with a statement timeout. The connection string is used once and never stored; private and internal hosts are refused (SSRF protection) and passwords are redacted from errors. |
 | **Ask the database** | A tool-calling agent answers questions about a connected database by writing SQL. Every query passes a guard before it runs: one read-only `SELECT`, catalog tables only, no system functions, a capped `LIMIT`, and High-sensitivity columns can only be counted (not selected, filtered or joined on). Rejections go back to the model with the reason so it rewrites the query; the UI shows each step. |
 | **Privacy report** | A DPDP Act 2023 / GDPR exposure report: which columns hold government IDs, special-category, financial or contact data, the evidence for each, what each law says, recommended controls, and flags for identifier + sensitive data in one table, possible children's data, and unreviewed High columns. Rule-based, so it is repeatable and free; downloadable as Markdown. |
+| **Export** | One click to a dbt `schema.yml` (descriptions, sensitivity in `meta`/`tags`, `not_null`/`unique` tests suggested only for ID columns the sample supports; checked with `dbt build` on dbt 1.12) or OpenMetadata column descriptions with `PII.Sensitive`/`PII.NonSensitive` tag labels. Human-reviewed columns are exported as confirmed; model guesses as suggestions. |
 | **Review** | Saved catalogs get a review queue ordered by likely errors (failed, rejected by the reviewer step, escalated, detector-overridden, High). Stewards approve or correct columns; the model's original answer is kept for audit, and corrections are retrieved as examples when similar columns are classified later, per user. |
 | **Remember** | Chat sessions persist in MongoDB (7-day TTL), scoped per user, with older turns summarised to keep prompts small. |
 
@@ -197,6 +198,8 @@ All endpoints except `/` require an `X-User-Id` header.
 | `/agent/sql` | POST | Ask the SQL agent a question about a connected database |
 | `/catalogs/{id}/compliance` | GET | Privacy exposure report for a saved catalog (`?format=md` for Markdown) |
 | `/compliance` | POST | Same report for an unsaved catalog |
+| `/catalogs/{id}/export/{dbt\|openmetadata}` | GET | Export a saved catalog (`?service=&database=&schema=` set the OpenMetadata names) |
+| `/export/{dbt\|openmetadata}` | POST | Same export for an unsaved catalog |
 | `/connect/postgres` | POST | Read a live Postgres schema (read-only) into columns for `/generate-metadata` |
 | `/history` | GET | The user's saved catalogs |
 | `/catalogs/{id}/review-queue` | GET | Columns ordered by review priority, with reasons |
@@ -223,6 +226,7 @@ backend/
   review.py            Review queue, steward decisions, few-shot retrieval of past decisions
   connectors/postgres.py  Read-only live Postgres introspection, sampling and guarded query execution
   sqlguard.py          Structural checks on model-written SQL (sqlglot)
+  exports.py           dbt schema.yml and OpenMetadata exports
   compliance.py        DPDP/GDPR exposure report (rules, no LLM)
   sql_agent.py         Tool-calling loop: run_sql, guard feedback, step trace
   tests/               pytest suite with fake LLM and embedder
@@ -239,4 +243,4 @@ frontend/src/
 
 - **Engineering:** user accounts and login
 - **Evaluation:** held-out results, repeated runs with averages, model comparison
-- **Deployment:** a MySQL connector, dbt and OpenMetadata exports, an MCP server
+- **Deployment:** a MySQL connector, an MCP server

@@ -142,3 +142,14 @@ export async function fetchComplianceReport({ catalogId, metadata, schemaName },
     : await api.post('/compliance', { metadata, schema_name: schemaName }, config)
   return response.data
 }
+
+/**
+ * Export a catalog for another tool: 'dbt' (schema.yml text) or 'openmetadata' (JSON).
+ */
+export async function exportCatalog(format, { catalogId, metadata, schemaName }) {
+  const config = format === 'dbt' ? { responseType: 'text' } : {}
+  const response = catalogId
+    ? await api.get(`/catalogs/${encodeURIComponent(catalogId)}/export/${format}`, config)
+    : await api.post(`/export/${format}`, { metadata, schema_name: schemaName }, config)
+  return response.data
+}
