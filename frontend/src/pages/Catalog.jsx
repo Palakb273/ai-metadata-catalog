@@ -5,7 +5,7 @@ import ChatPanel from '../components/ChatPanel'
 import SqlAgentPanel from '../components/SqlAgentPanel'
 import CompliancePanel from '../components/CompliancePanel'
 import ColumnCard from '../components/ColumnCard'
-import { fetchReviewQueue } from '../lib/api'
+import { fetchReviewQueue, exportCatalog } from '../lib/api'
 
 export default function Catalog() {
   const location = useLocation()
@@ -64,6 +64,24 @@ export default function Catalog() {
     link.download = `${schemaName || 'metadata'}_catalog.csv`
     link.click()
     URL.revokeObjectURL(url)
+  }
+
+  const [exportError, setExportError] = useState(null)
+  const exportFor = async (format) => {
+    try {
+      const data = await exportCatalog(format, { catalogId, metadata, schemaName })
+      const isDbt = format === 'dbt'
+      const blob = new Blob([isDbt ? data : JSON.stringify(data, null, 2)],
+        { type: isDbt ? 'application/yaml' : 'application/json' })
+      const link = document.createElement('a')
+      link.href = URL.createObjectURL(blob)
+      link.download = isDbt ? 'schema.yml' : `${schemaName || 'catalog'}_openmetadata.json`
+      link.click()
+      URL.revokeObjectURL(link.href)
+      setExportError(null)
+    } catch (e) {
+      setExportError(e.message)
+    }
   }
 
   // Stats
@@ -139,6 +157,17 @@ export default function Catalog() {
               </svg>
               Export CSV
             </button>
+            <button id="btn-export-dbt" onClick={() => exportFor('dbt')}
+              title="dbt schema.yml with descriptions, sensitivity meta/tags and suggested tests"
+              className="px-4 py-2 bg-white border border-surface-200 text-surface-700 text-sm font-medium rounded-xl hover:bg-surface-50 hover:border-primary-300 transition-all duration-200">
+              dbt
+            </button>
+            <button id="btn-export-om" onClick={() => exportFor('openmetadata')}
+              title="OpenMetadata column descriptions and PII tags"
+              className="px-4 py-2 bg-white border border-surface-200 text-surface-700 text-sm font-medium rounded-xl hover:bg-surface-50 hover:border-primary-300 transition-all duration-200">
+              OpenMetadata
+            </button>
+            {exportError && <span className="text-xs text-danger-500">{exportError}</span>}
           </div>
         </div>
 
