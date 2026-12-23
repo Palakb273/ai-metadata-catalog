@@ -1,5 +1,6 @@
 import axios from 'axios'
 import { getUserId } from './userId'
+import { accessToken } from './supabase'
 
 // Local dev: set VITE_API_URL=http://localhost:8000 in frontend/.env.local
 const API_BASE = import.meta.env.VITE_API_URL || "https://ai-metadata-catalog.onrender.com"
@@ -11,9 +12,11 @@ const api = axios.create({
   },
 })
 
-// Attach user ID to every request
-api.interceptors.request.use((config) => {
-  config.headers['X-User-Id'] = getUserId()
+// Signed in: send the Supabase access token. Guest: send the browser's workspace ID.
+api.interceptors.request.use(async (config) => {
+  const token = await accessToken()
+  if (token) config.headers.Authorization = `Bearer ${token}`
+  else config.headers['X-User-Id'] = getUserId()
   return config
 })
 
@@ -168,5 +171,13 @@ export async function fetchSamples() {
  */
 export async function loadSample(name) {
   const response = await api.post(`/samples/${encodeURIComponent(name)}/load`)
+  return response.data
+}
+
+/**
+ * After sign-in: move this browser's guest catalogs, chats and reviews into the account.
+ */
+export async function claimGuestWorkspace(guestId) {
+  const response = await api.post('/auth/claim', { guest_id: guestId })
   return response.data
 }

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { fetchHistory } from '../lib/api'
+import { accessToken } from '../lib/supabase'
 import Spinner from '../components/Spinner'
 import { getUserId } from '../lib/userId'
 
@@ -8,6 +9,7 @@ export default function History() {
   const [entries, setEntries] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+  const [signedIn, setSignedIn] = useState(false)
   const navigate = useNavigate()
 
   const loadHistory = async () => {
@@ -30,7 +32,14 @@ export default function History() {
       .then((data) => active && setEntries(data.entries || []))
       .catch((err) => active && setError(err.message))
       .finally(() => active && setLoading(false))
-    return () => { active = false }
+    accessToken().then((t) => active && setSignedIn(!!t))
+    // Sign-in, sign-out or a claimed guest workspace changes what this list should show.
+    const onAuth = (e) => {
+      setSignedIn(e.detail.signedIn)
+      fetchHistory().then((data) => active && setEntries(data.entries || [])).catch(() => {})
+    }
+    window.addEventListener('auth-changed', onAuth)
+    return () => { active = false; window.removeEventListener('auth-changed', onAuth) }
   }, [])
 
   const handleEntryClick = (entry) => {
@@ -85,13 +94,15 @@ export default function History() {
             <p className="text-sm text-surface-400 mt-1">
               {entries.length} schema{entries.length !== 1 ? 's' : ''} analyzed
             </p>
-            <p className="text-xs text-surface-400 mt-1" title="Set this as CATALOG_USER_ID to use these catalogs from an MCP client">
-              Workspace ID (for the MCP server):{' '}
-              <button id="btn-copy-workspace" onClick={() => navigator.clipboard?.writeText(getUserId())}
-                className="font-mono text-surface-600 hover:text-primary-600 underline decoration-dotted">
-                {getUserId()}
-              </button>
-            </p>
+            {!signedIn && (
+              <p className="text-xs text-surface-400 mt-1" title="Set this as CATALOG_USER_ID to use these catalogs from an MCP client">
+                Workspace ID (for the MCP server):{' '}
+                <button id="btn-copy-workspace" onClick={() => navigator.clipboard?.writeText(getUserId())}
+                  className="font-mono text-surface-600 hover:text-primary-600 underline decoration-dotted">
+                  {getUserId()}
+                </button>
+              </p>
+            )}
           </div>
           <button
             id="btn-new-upload"

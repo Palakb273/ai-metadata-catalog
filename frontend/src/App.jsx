@@ -2,8 +2,9 @@ import { Routes, Route, Navigate, NavLink } from 'react-router-dom'
 import Upload from './pages/Upload'
 import Catalog from './pages/Catalog'
 import History from './pages/History'
+import AuthButton from './components/AuthButton'
 
-/* ── No auth needed — user is identified by a UUID in localStorage ── */
+/* Guests are identified by a random workspace ID in localStorage; signing in (optional) uses Supabase Auth. */
 
 function Navbar() {
   const linkClasses = ({ isActive }) =>
@@ -42,8 +43,7 @@ function Navbar() {
             </NavLink>
           </div>
 
-          {/* Spacer to balance the layout */}
-          <div className="w-9" />
+          <AuthButton />
         </div>
       </div>
     </nav>

@@ -171,8 +171,9 @@ Full tables are in [`eval/README.md`](../eval/README.md).
 
 ## Limits, stated plainly
 
-- There are no user accounts yet. Each browser gets a random workspace ID,
-  which works like a password for that workspace's catalogs.
+- Sign-in is optional, so guests still use a random per-browser workspace ID
+  that works like a password for that workspace's catalogs; the MCP server
+  only supports guest workspaces so far.
 - The SQL agent supports Postgres only.
 - The catalog sees a sample of rows, so suggested dbt tests are limited to ID
   columns that were complete and unique in the sample.
@@ -185,7 +186,7 @@ Full tables are in [`eval/README.md`](../eval/README.md).
 1. Repeat every evaluation several times and report mean and spread, and add a
    held-out table that shares column kinds with stored corrections, to measure
    the gain a correction gives when it does apply.
-2. Real login with token-based auth, replacing workspace IDs.
+2. MCP access for signed-in accounts (personal access tokens).
 3. Extend the SQL agent's guard to MySQL.
 4. Scheduled re-scans of connected databases that flag new or changed columns
    for review.

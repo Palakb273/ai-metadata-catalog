@@ -117,3 +117,20 @@ def get_review_examples(user_id: str) -> list[dict]:
         return []
     return list(collection.find({"user_id": user_id}, {"_id": 0})
                 .sort("created_at", DESCENDING).limit(MAX_EXAMPLES))
+
+
+# ── Accounts ───────────────────────────────────────────────────────────────────
+
+USER_SCOPED = ("catalog_entries", "chat_sessions", "column_vectors", "review_examples")
+
+
+def reassign_user(old_user_id: str, new_user_id: str) -> dict[str, int]:
+    """Move everything a guest workspace owns to a signed-in account. Returns counts per collection."""
+    moved = {}
+    for name in USER_SCOPED:
+        collection = get_collection(name)
+        if collection is None:
+            continue
+        moved[name] = collection.update_many({"user_id": old_user_id},
+                                             {"$set": {"user_id": new_user_id}}).modified_count
+    return moved

@@ -25,11 +25,12 @@ from agent import generate_column_metadata, chat_with_metadata, clear_chat_memor
 from agent import llm as agent_llm
 import review
 import sql_agent
+import auth
 import compliance
 import exports
 from connectors import postgres, mysql
 from fastapi.concurrency import run_in_threadpool
-from mongo_client import (add_review_example, get_catalog, get_user_history, mongo_enabled,
+from mongo_client import (add_review_example, get_catalog, get_user_history, mongo_enabled, reassign_user,
                           replace_catalog_column, save_catalog_entry)
 from security import (MAX_CHAT_CHARS, MAX_COLUMNS, MAX_CSV_BYTES, MAX_SQL_CHARS,
                       origin_regex, rate_limit, server_error, validate_user_id)
@@ -47,18 +48,13 @@ app.add_middleware(
     allow_origin_regex=origin_regex(),
     allow_credentials=False,  # auth is a header, not cookies
     allow_methods=["GET", "POST", "DELETE"],
-    allow_headers=["Content-Type", "X-User-Id"],
+    allow_headers=["Content-Type", "X-User-Id", "Authorization"],
 )
 
 
 # ── User ID Extraction ────────────────────────────────────────────────────────
 
-def get_user_id(request: Request) -> str:
-    """
-    Extract the user_id from the X-User-Id header.
-    The frontend generates a random UUID on first visit and stores it in localStorage.
-    """
-    return validate_user_id(request.headers.get("X-User-Id"))
+get_user_id = auth.get_user_id  # signed-in (Supabase JWT) or guest workspace ID
 
 
 # ── Request / Response Models ──────────────────────────────────────────────────
@@ -435,6 +431,35 @@ async def export_catalog(catalog_id: str, fmt: str, request: Request):
 async def export_unsaved(fmt: str, body: ExportRequest, request: Request):
     get_user_id(request)
     return _export_response(fmt, body.metadata, body.schema_name, request)
+
+
+# ── Accounts ───────────────────────────────────────────────────────────────────
+
+class ClaimRequest(BaseModel):
+    guest_id: str
+
+
+@app.get("/me")
+async def me(request: Request):
+    user_id = get_user_id(request)
+    return {"user_id": user_id, "signed_in": auth.is_signed_in(user_id)}
+
+
+@app.post("/auth/claim")
+async def claim_guest_workspace(body: ClaimRequest, request: Request):
+    """
+    After signing in, move the browser's guest catalogs, chats and reviews into the account.
+    Knowing a guest ID already gives full access to that workspace, so claiming it grants nothing new.
+    """
+    user_id = get_user_id(request)
+    if not auth.is_signed_in(user_id):
+        raise HTTPException(status_code=401, detail="Sign in first")
+    guest_id = validate_user_id(body.guest_id)
+    try:
+        moved = reassign_user(guest_id, user_id)
+    except Exception as e:
+        raise server_error("Claim", e)
+    return {"moved": moved}
 
 
 # ── Sample catalogs ────────────────────────────────────────────────────────────

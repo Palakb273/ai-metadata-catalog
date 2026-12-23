@@ -110,6 +110,7 @@ Measured on a labelled benchmark of 66 columns across 8 tables, with a separate 
 - Limits: 10 MB CSV, 500k-character DDL, 300 columns, 2,000-character chat messages
 - Per-user rate limits on LLM routes (5 catalogs and 20 chat messages per minute)
 - Chat sessions are scoped per user: one user cannot read or clear another's
+- Optional sign-in with Supabase Auth (Google): the backend verifies the JWT against the project's public keys (signature, expiry, audience, issuer) and keeps all data in MongoDB. Accounts get IDs (`auth:<id>`) that the guest header can never carry, so knowing someone's user ID gives no access. On first sign-in the browser's guest catalogs move into the account. Guests still work unless `ALLOW_GUESTS=false`.
 
 ---
 
@@ -167,6 +168,14 @@ python -m pytest
 ```
 
 The suite covers parsing (multi-table, dialects, foreign keys, comments), PII pattern detection, the chain's step ordering and data flow, repair of rejected descriptions, partial-failure handling, retrieval ranking, memory summarisation and per-user isolation, and the API routes. The LLM and the embedder are replaced with deterministic fakes, so tests are fast, free and offline.
+
+### Sign-in (optional)
+
+1. Create a Supabase project and enable the Google provider (Authentication → Providers).
+2. Add your site URL(s) under Authentication → URL Configuration (e.g. `http://localhost:5173` and the Vercel URL).
+3. Backend: `SUPABASE_URL=https://<project>.supabase.co`. Frontend: `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (the anon key is public by design).
+
+Without these variables the app runs in guest mode only. Tokens are verified with the project's JWKS, so the project must use asymmetric JWT signing keys (the default for new projects).
 
 ### Atlas Vector Search (optional)
 
@@ -259,6 +268,6 @@ mcp_server/
 
 ## Roadmap
 
-- **Engineering:** user accounts and login
+- **Engineering:** MCP access for signed-in accounts (today the MCP server uses a guest workspace ID)
 - **Evaluation:** repeated runs with mean and spread, a held-out table that shares column kinds with stored corrections
 - **Deployment:** the SQL agent on MySQL (the guard already parses with sqlglot, so this is mostly a dialect switch)
