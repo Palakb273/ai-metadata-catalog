@@ -72,10 +72,14 @@ Measured on a labelled benchmark of 66 columns across 8 tables, with a separate 
 
 | | High-sensitivity recall | Sensitivity tag accuracy | Level accuracy |
 |---|---|---|---|
-| Shipped configuration | **1.000** | 0.985 | 0.924 |
+| Shipped configuration, golden set (66 columns) | **1.000** | 0.985 | 0.924 |
+| Same, held-out set (29 unseen columns, two runs) | **0.91-1.00** | 1.000 | 0.90-0.93 |
+| Model routing, golden set (13.6% escalated, ~93% fewer large-model tokens) | **1.000** | 0.955 | 0.924 |
 
 - Stating the sensitivity policy in the prompt removed the dangerous misses (health data marked Medium) found in the first evaluation run.
 - Masking sample values before LLM calls kept every metric within run-to-run noise of sending raw values.
+- On unseen tables, one borderline column (`cibil_score`) flips between High and Medium across identical runs: a case for human review, not another prompt tweak.
+- Evaluating review corrections found a retrieval bug: unrelated corrections were injected into every prompt and changed answers. The similarity threshold was recalibrated (0.6 to 0.82) on same-kind vs different-kind column pairs.
 - Every LLM call records tokens and latency; each catalog response includes its usage.
 
 ---
@@ -250,5 +254,5 @@ mcp_server/
 ## Roadmap
 
 - **Engineering:** user accounts and login
-- **Evaluation:** held-out results, repeated runs with averages, model comparison
+- **Evaluation:** repeated runs with mean and spread, a held-out table that shares column kinds with stored corrections
 - **Deployment:** the SQL agent on MySQL (the guard already parses with sqlglot, so this is mostly a dialect switch)

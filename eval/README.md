@@ -56,18 +56,63 @@ between runs with identical settings.
    (labelled Financial/Medium, predicted Public/Low), consultation fee and free-text
    agent notes (one level too high).
 
-## Model routing
-
-Pending measurement. With `--routing escalate`, `gpt-oss-20b` classifies first
-and reports its confidence; columns it is unsure about, or rates below a
-confident PII detector, are re-classified by `gpt-oss-120b`. Descriptions and
-review use the small model. Production keeps routing off until this run shows
-it preserves High recall.
-
 ## Held-out set
 
-Pending: the run hit the evaluation account's daily token limit. It will be
-added here after the next run.
+29 columns the prompt was never tuned on, `gpt-oss-120b`, shipped configuration:
+
+| Run | High recall | High precision | Tag acc. | Level acc. | Misses |
+|---|---|---|---|---|---|
+| `holdout` | **1.000** | 0.917 | 1.000 | 0.931 | `loan_amount` one level high, `cgpa` one level low |
+| `holdout-corrections-0.82` (no examples matched, so effectively a second baseline) | 0.909 | 1.000 | 1.000 | 0.897 | `cibil_score` rated Medium instead of High, `cgpa`, `roll_no` |
+
+The same configuration gave High recall of 1.0 in one run and 0.909 in the next:
+**`cibil_score` (a credit score) flips between High and Medium.** That is the
+honest headline: High recall on unseen tables is 0.91-1.0, with one borderline
+column. No detector can catch it (a credit score is just a number), so it is a
+case for the review queue, not for another prompt tweak. Repeated runs to
+report a proper mean and spread are the next step.
+
+## Model routing
+
+`--routing escalate`: `gpt-oss-20b` classifies first and reports its
+confidence; columns it is unsure about, or rates below a confident PII
+detector, go to `gpt-oss-120b`. Golden set:
+
+| Configuration | High recall | High precision | Tag acc. | Level acc. | Large-model tokens |
+|---|---|---|---|---|---|
+| Large model only (shipped) | 1.000 | 0.947 | 0.985 | 0.924 | ~70k |
+| Routing (13.6% of columns escalated) | **1.000** | 0.857 | 0.955 | 0.924 | ~5k |
+
+Routing kept every High column, used about 93% fewer large-model tokens, and
+made errors only in the safe direction: five columns rated too high
+(`emp_code` and `manager_emp_code` as PII/High, `mrp` as Financial/Medium).
+On a free tier with a per-model daily budget, that trade is worth taking;
+the cost is more false alarms for reviewers. Production still defaults to
+`ROUTING=off`; turning it on is one environment variable.
+
+## Review corrections
+
+Does a steward's correction help on similar columns later? Simulated with
+`--corrections policy-prompt`: each of the 5 golden-set errors, corrected to its
+label, is stored as a review decision and retrieved as a few-shot example.
+
+**First run (similarity threshold 0.6): every held-out column received
+examples, though none is the same kind of column as any correction.** The
+embedding scores unrelated short column descriptions at 0.72-0.80, so the old
+threshold let everything through. The effect was visible:
+`activation_date` and `delivered_at` were rated Medium, copying the
+`visit_date` correction, and were rated Low in the runs without examples.
+
+Calibration on hand-made pairs: same-kind columns (`ifsc_code` / `bank_ifsc`,
+`unit_cost` / `purchase_cost`, ...) scored 0.83-0.90; different kinds
+(`ifsc_code` / `applicant_pan`, `unit_cost` / `weight_kg`, ...) scored 0.72-0.78.
+The threshold is now **0.82**, and the rerun used no examples, as it should
+on tables with no matching corrections.
+
+Not yet measured: the gain when a genuinely similar column does appear. That
+needs a held-out table that shares column kinds with the corrections; the
+in-app check (`bank_ifsc` after correcting `ifsc_code`) matched the correction,
+but so did users with no corrections, so it proves the mechanism, not a gain.
 
 ## Running
 
@@ -77,6 +122,7 @@ python ../eval/run_eval.py --name my-run                 # golden set
 python ../eval/run_eval.py --set holdout --name holdout  # held-out set
 python ../eval/run_eval.py --rules off --name no-rules   # ablations
 python ../eval/run_eval.py --routing escalate --name routing  # small model first, large for uncertain columns
+python ../eval/run_eval.py --set holdout --corrections policy-prompt --name holdout-corrections  # golden errors as stored corrections
 ```
 
 Needs `EVAL_GROQ_API_KEY` in `backend/.env`: a separate Groq account, so

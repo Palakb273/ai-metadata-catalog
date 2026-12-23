@@ -22,7 +22,10 @@ from pipeline import DataTypeTag, SensitivityLevel, SensitivityTag
 from privacy import safe_samples
 
 EXAMPLES_PER_BATCH = 3
-MIN_SIMILARITY = 0.6  # below this, a past decision is about a different kind of column
+# Calibrated on hand-made pairs with bge-small: same-kind columns scored 0.83-0.90,
+# different kinds 0.72-0.78. At 0.6 every correction leaked into unrelated tables
+# and lowered held-out High recall (eval/README.md, "Review corrections").
+MIN_SIMILARITY = 0.82
 
 
 class ReviewRequest(BaseModel):

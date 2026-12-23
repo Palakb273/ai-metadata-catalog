@@ -1,0 +1,582 @@
+{
+ "columns": 29,
+ "high_recall": 0.909,
+ "high_precision": 1.0,
+ "tag_accuracy": 1.0,
+ "level_accuracy": 0.897,
+ "type_accuracy": 0.862,
+ "under_classified": 2,
+ "over_classified": 1,
+ "failed_columns": 0,
+ "per_tag": {
+  "PII": {
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "support": 9
+  },
+  "Financial": {
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "support": 4
+  },
+  "Health": {
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "support": 1
+  },
+  "Internal": {
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "support": 14
+  },
+  "Public": {
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "support": 1
+  }
+ },
+ "errors": [
+  {
+   "column": "loan_applications.cibil_score",
+   "expected": "Financial High",
+   "predicted": "Financial Medium",
+   "kind": "under",
+   "classified_by": "model"
+  },
+  {
+   "column": "students.roll_no",
+   "expected": "Internal/PII Low",
+   "predicted": "PII Medium",
+   "kind": "over",
+   "classified_by": "model"
+  },
+  {
+   "column": "students.cgpa",
+   "expected": "PII/Internal Medium",
+   "predicted": "Internal Low",
+   "kind": "under",
+   "classified_by": "model"
+  }
+ ],
+ "config": {
+  "name": "holdout-corrections-0.82",
+  "model": "openai/gpt-oss-120b",
+  "rules": "on",
+  "samples": "masked",
+  "routing": "off",
+  "small_model": "openai/gpt-oss-20b",
+  "set": "holdout",
+  "tables": [
+   "loan_applications",
+   "shipments",
+   "students",
+   "telecom_subscribers"
+  ],
+  "corrections": "policy-prompt",
+  "columns_with_examples": 0
+ },
+ "usage": {
+  "calls": 13,
+  "input_tokens": 22775,
+  "output_tokens": 9165,
+  "llm_seconds": 124.8,
+  "retries": 0,
+  "by_step": {
+   "Classifications:large": {
+    "calls": 4,
+    "input_tokens": 6942,
+    "output_tokens": 3890
+   },
+   "Descriptions:large": {
+    "calls": 5,
+    "input_tokens": 8255,
+    "output_tokens": 2740
+   },
+   "Verdicts:large": {
+    "calls": 4,
+    "input_tokens": 7578,
+    "output_tokens": 2535
+   }
+  }
+ },
+ "predictions": [
+  {
+   "table": "loan_applications",
+   "column": "application_id",
+   "data_type_tag": "ID",
+   "sensitivity_tag": "Internal",
+   "sensitivity_level": "Low",
+   "classified_by": "model",
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "verified": true,
+   "classified_with": "large",
+   "escalation_reason": null
+  },
+  {
+   "table": "loan_applications",
+   "column": "applicant_name",
+   "data_type_tag": "Text",
+   "sensitivity_tag": "PII",
+   "sensitivity_level": "High",
+   "classified_by": "model",
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "verified": true,
+   "classified_with": "large",
+   "escalation_reason": null
+  },
+  {
+   "table": "loan_applications",
+   "column": "applicant_pan",
+   "data_type_tag": "ID",
+   "sensitivity_tag": "PII",
+   "sensitivity_level": "High",
+   "classified_by": "model+rule:pan",
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "verified": true,
+   "classified_with": "large",
+   "escalation_reason": null
+  },
+  {
+   "table": "loan_applications",
+   "column": "monthly_income",
+   "data_type_tag": "Numeric",
+   "sensitivity_tag": "Financial",
+   "sensitivity_level": "High",
+   "classified_by": "model",
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "verified": true,
+   "classified_with": "large",
+   "escalation_reason": null
+  },
+  {
+   "table": "loan_applications",
+   "column": "cibil_score",
+   "data_type_tag": "Numeric",
+   "sensitivity_tag": "Financial",
+   "sensitivity_level": "Medium",
+   "classified_by": "model",
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "verified": true,
+   "classified_with": "large",
+   "escalation_reason": null
+  },
+  {
+   "table": "loan_applications",
+   "column": "loan_amount",
+   "data_type_tag": "Numeric",
+   "sensitivity_tag": "Financial",
+   "sensitivity_level": "Medium",
+   "classified_by": "model",
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "verified": true,
+   "classified_with": "large",
+   "escalation_reason": null
+  },
+  {
+   "table": "loan_applications",
+   "column": "tenure_months",
+   "data_type_tag": "Numeric",
+   "sensitivity_tag": "Internal",
+   "sensitivity_level": "Low",
+   "classified_by": "model",
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "verified": true,
+   "classified_with": "large",
+   "escalation_reason": null
+  },
+  {
+   "table": "loan_applications",
+   "column": "application_status",
+   "data_type_tag": "Categorical",
+   "sensitivity_tag": "Internal",
+   "sensitivity_level": "Low",
+   "classified_by": "model",
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "verified": true,
+   "classified_with": "large",
+   "escalation_reason": null
+  },
+  {
+   "table": "shipments",
+   "column": "awb_number",
+   "data_type_tag": "ID",
+   "sensitivity_tag": "Internal",
+   "sensitivity_level": "Low",
+   "classified_by": "model",
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "verified": true,
+   "classified_with": "large",
+   "escalation_reason": null
+  },
+  {
+   "table": "shipments",
+   "column": "consignee_name",
+   "data_type_tag": "Text",
+   "sensitivity_tag": "PII",
+   "sensitivity_level": "High",
+   "classified_by": "model",
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "verified": true,
+   "classified_with": "large",
+   "escalation_reason": null
+  },
+  {
+   "table": "shipments",
+   "column": "delivery_address",
+   "data_type_tag": "Text",
+   "sensitivity_tag": "PII",
+   "sensitivity_level": "High",
+   "classified_by": "model",
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "verified": true,
+   "classified_with": "large",
+   "escalation_reason": null
+  },
+  {
+   "table": "shipments",
+   "column": "weight_kg",
+   "data_type_tag": "Numeric",
+   "sensitivity_tag": "Internal",
+   "sensitivity_level": "Low",
+   "classified_by": "model",
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "verified": true,
+   "classified_with": "large",
+   "escalation_reason": null
+  },
+  {
+   "table": "shipments",
+   "column": "cod_amount",
+   "data_type_tag": "Numeric",
+   "sensitivity_tag": "Financial",
+   "sensitivity_level": "Medium",
+   "classified_by": "model",
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "verified": true,
+   "classified_with": "large",
+   "escalation_reason": null
+  },
+  {
+   "table": "shipments",
+   "column": "courier_partner",
+   "data_type_tag": "Categorical",
+   "sensitivity_tag": "Internal",
+   "sensitivity_level": "Low",
+   "classified_by": "model",
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "verified": true,
+   "classified_with": "large",
+   "escalation_reason": null
+  },
+  {
+   "table": "shipments",
+   "column": "delivered_at",
+   "data_type_tag": "DateTime",
+   "sensitivity_tag": "Internal",
+   "sensitivity_level": "Low",
+   "classified_by": "model",
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "verified": true,
+   "classified_with": "large",
+   "escalation_reason": null
+  },
+  {
+   "table": "students",
+   "column": "roll_no",
+   "data_type_tag": "ID",
+   "sensitivity_tag": "PII",
+   "sensitivity_level": "Medium",
+   "classified_by": "model",
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "verified": true,
+   "classified_with": "large",
+   "escalation_reason": null
+  },
+  {
+   "table": "students",
+   "column": "student_name",
+   "data_type_tag": "Text",
+   "sensitivity_tag": "PII",
+   "sensitivity_level": "High",
+   "classified_by": "model",
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "verified": true,
+   "classified_with": "large",
+   "escalation_reason": null
+  },
+  {
+   "table": "students",
+   "column": "guardian_phone",
+   "data_type_tag": "ID",
+   "sensitivity_tag": "PII",
+   "sensitivity_level": "High",
+   "classified_by": "model+rule:phone",
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "verified": true,
+   "classified_with": "large",
+   "escalation_reason": null
+  },
+  {
+   "table": "students",
+   "column": "cgpa",
+   "data_type_tag": "Numeric",
+   "sensitivity_tag": "Internal",
+   "sensitivity_level": "Low",
+   "classified_by": "model",
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "verified": true,
+   "classified_with": "large",
+   "escalation_reason": null
+  },
+  {
+   "table": "students",
+   "column": "disability_status",
+   "data_type_tag": "Categorical",
+   "sensitivity_tag": "Health",
+   "sensitivity_level": "High",
+   "classified_by": "model",
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "verified": true,
+   "classified_with": "large",
+   "escalation_reason": null
+  },
+  {
+   "table": "students",
+   "column": "branch",
+   "data_type_tag": "Categorical",
+   "sensitivity_tag": "Internal",
+   "sensitivity_level": "Low",
+   "classified_by": "model",
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "verified": true,
+   "classified_with": "large",
+   "escalation_reason": null
+  },
+  {
+   "table": "students",
+   "column": "hostel_resident",
+   "data_type_tag": "Boolean",
+   "sensitivity_tag": "Internal",
+   "sensitivity_level": "Low",
+   "classified_by": "model",
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "verified": true,
+   "classified_with": "large",
+   "escalation_reason": null
+  },
+  {
+   "table": "telecom_subscribers",
+   "column": "subscriber_id",
+   "data_type_tag": "ID",
+   "sensitivity_tag": "Internal",
+   "sensitivity_level": "Low",
+   "classified_by": "model",
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "verified": true,
+   "classified_with": "large",
+   "escalation_reason": null
+  },
+  {
+   "table": "telecom_subscribers",
+   "column": "msisdn",
+   "data_type_tag": "Numeric",
+   "sensitivity_tag": "PII",
+   "sensitivity_level": "High",
+   "classified_by": "model",
+   "chain": [
+    "classify",
+    "describe",
+    "verify",
+    "repair"
+   ],
+   "verified": false,
+   "classified_with": "large",
+   "escalation_reason": null
+  },
+  {
+   "table": "telecom_subscribers",
+   "column": "imei",
+   "data_type_tag": "Numeric",
+   "sensitivity_tag": "PII",
+   "sensitivity_level": "High",
+   "classified_by": "model",
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "verified": true,
+   "classified_with": "large",
+   "escalation_reason": null
+  },
+  {
+   "table": "telecom_subscribers",
+   "column": "circle",
+   "data_type_tag": "Categorical",
+   "sensitivity_tag": "Internal",
+   "sensitivity_level": "Low",
+   "classified_by": "model",
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "verified": true,
+   "classified_with": "large",
+   "escalation_reason": null
+  },
+  {
+   "table": "telecom_subscribers",
+   "column": "plan_name",
+   "data_type_tag": "Categorical",
+   "sensitivity_tag": "Public",
+   "sensitivity_level": "Low",
+   "classified_by": "model",
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "verified": true,
+   "classified_with": "large",
+   "escalation_reason": null
+  },
+  {
+   "table": "telecom_subscribers",
+   "column": "data_used_gb",
+   "data_type_tag": "Numeric",
+   "sensitivity_tag": "Internal",
+   "sensitivity_level": "Low",
+   "classified_by": "model",
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "verified": true,
+   "classified_with": "large",
+   "escalation_reason": null
+  },
+  {
+   "table": "telecom_subscribers",
+   "column": "activation_date",
+   "data_type_tag": "DateTime",
+   "sensitivity_tag": "Internal",
+   "sensitivity_level": "Low",
+   "classified_by": "model",
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "verified": true,
+   "classified_with": "large",
+   "escalation_reason": null
+  }
+ ],
+ "wall_seconds": 127.6,
+ "tokens_by_tier": {
+  "large": {
+   "calls": 13,
+   "tokens": 31940
+  }
+ },
+ "escalation_rate": null
+}

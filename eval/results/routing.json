@@ -1,0 +1,1207 @@
+{
+ "columns": 66,
+ "high_recall": 1.0,
+ "high_precision": 0.857,
+ "tag_accuracy": 0.955,
+ "level_accuracy": 0.924,
+ "type_accuracy": 0.894,
+ "under_classified": 0,
+ "over_classified": 5,
+ "failed_columns": 0,
+ "per_tag": {
+  "PII": {
+   "precision": 0.842,
+   "recall": 1.0,
+   "f1": 0.914,
+   "support": 16
+  },
+  "Financial": {
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "support": 9
+  },
+  "Health": {
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "support": 3
+  },
+  "Internal": {
+   "precision": 1.0,
+   "recall": 0.914,
+   "f1": 0.955,
+   "support": 35
+  },
+  "Public": {
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "support": 3
+  }
+ },
+ "errors": [
+  {
+   "column": "employees.emp_code",
+   "expected": "Internal Low",
+   "predicted": "PII High",
+   "kind": "over",
+   "classified_by": "model"
+  },
+  {
+   "column": "employees.manager_emp_code",
+   "expected": "Internal Low",
+   "predicted": "PII High",
+   "kind": "over",
+   "classified_by": "model"
+  },
+  {
+   "column": "patient_visits.visit_date",
+   "expected": "Internal/Health Medium",
+   "predicted": "PII Medium",
+   "kind": "tag",
+   "classified_by": "model"
+  },
+  {
+   "column": "patient_visits.consultation_fee",
+   "expected": "Financial/Internal Low",
+   "predicted": "Financial Medium",
+   "kind": "over",
+   "classified_by": "model"
+  },
+  {
+   "column": "support_tickets.agent_notes",
+   "expected": "PII/Internal Medium",
+   "predicted": "PII High",
+   "kind": "over",
+   "classified_by": "model"
+  },
+  {
+   "column": "products.mrp",
+   "expected": "Public/Financial Low",
+   "predicted": "Financial Medium",
+   "kind": "over",
+   "classified_by": "model"
+  }
+ ],
+ "config": {
+  "name": "routing",
+  "model": "openai/gpt-oss-120b",
+  "rules": "on",
+  "samples": "masked",
+  "routing": "escalate",
+  "small_model": "openai/gpt-oss-20b",
+  "set": "golden",
+  "tables": [
+   "customers",
+   "employees",
+   "kyc_records",
+   "patient_visits",
+   "payments",
+   "products",
+   "support_tickets",
+   "web_sessions"
+  ],
+  "corrections": null,
+  "columns_with_examples": 0
+ },
+ "usage": {
+  "calls": 26,
+  "input_tokens": 47791,
+  "output_tokens": 17963,
+  "llm_seconds": 401.26,
+  "retries": 0,
+  "by_step": {
+   "Classifications:small": {
+    "calls": 8,
+    "input_tokens": 14117,
+    "output_tokens": 6012
+   },
+   "Classifications:large": {
+    "calls": 2,
+    "input_tokens": 2523,
+    "output_tokens": 2530
+   },
+   "Descriptions:small": {
+    "calls": 8,
+    "input_tokens": 14458,
+    "output_tokens": 3936
+   },
+   "Verdicts:small": {
+    "calls": 8,
+    "input_tokens": 16693,
+    "output_tokens": 5485
+   }
+  }
+ },
+ "predictions": [
+  {
+   "table": "customers",
+   "column": "customer_id",
+   "data_type_tag": "ID",
+   "sensitivity_tag": "Internal",
+   "sensitivity_level": "Low",
+   "classified_by": "model",
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "verified": true,
+   "classified_with": "small",
+   "escalation_reason": null
+  },
+  {
+   "table": "customers",
+   "column": "full_name",
+   "data_type_tag": "Text",
+   "sensitivity_tag": "PII",
+   "sensitivity_level": "High",
+   "classified_by": "model",
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "verified": true,
+   "classified_with": "small",
+   "escalation_reason": null
+  },
+  {
+   "table": "customers",
+   "column": "email",
+   "data_type_tag": "Text",
+   "sensitivity_tag": "PII",
+   "sensitivity_level": "High",
+   "classified_by": "model+rule:email",
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "verified": true,
+   "classified_with": "small",
+   "escalation_reason": null
+  },
+  {
+   "table": "customers",
+   "column": "mobile",
+   "data_type_tag": "Text",
+   "sensitivity_tag": "PII",
+   "sensitivity_level": "High",
+   "classified_by": "model+rule:phone",
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "verified": true,
+   "classified_with": "small",
+   "escalation_reason": null
+  },
+  {
+   "table": "customers",
+   "column": "date_of_birth",
+   "data_type_tag": "DateTime",
+   "sensitivity_tag": "PII",
+   "sensitivity_level": "High",
+   "classified_by": "model",
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "verified": true,
+   "classified_with": "small",
+   "escalation_reason": null
+  },
+  {
+   "table": "customers",
+   "column": "gender",
+   "data_type_tag": "Categorical",
+   "sensitivity_tag": "PII",
+   "sensitivity_level": "Medium",
+   "classified_by": "model",
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "verified": true,
+   "classified_with": "large",
+   "escalation_reason": "medium confidence"
+  },
+  {
+   "table": "customers",
+   "column": "city",
+   "data_type_tag": "Categorical",
+   "sensitivity_tag": "PII",
+   "sensitivity_level": "Medium",
+   "classified_by": "model",
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "verified": true,
+   "classified_with": "large",
+   "escalation_reason": "medium confidence"
+  },
+  {
+   "table": "customers",
+   "column": "pincode",
+   "data_type_tag": "Numeric",
+   "sensitivity_tag": "PII",
+   "sensitivity_level": "Medium",
+   "classified_by": "model",
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "verified": true,
+   "classified_with": "large",
+   "escalation_reason": "medium confidence"
+  },
+  {
+   "table": "customers",
+   "column": "signup_date",
+   "data_type_tag": "DateTime",
+   "sensitivity_tag": "Internal",
+   "sensitivity_level": "Low",
+   "classified_by": "model",
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "verified": true,
+   "classified_with": "large",
+   "escalation_reason": "low confidence"
+  },
+  {
+   "table": "customers",
+   "column": "is_active",
+   "data_type_tag": "Boolean",
+   "sensitivity_tag": "Internal",
+   "sensitivity_level": "Low",
+   "classified_by": "model",
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "verified": true,
+   "classified_with": "large",
+   "escalation_reason": "low confidence"
+  },
+  {
+   "table": "customers",
+   "column": "loyalty_tier",
+   "data_type_tag": "Categorical",
+   "sensitivity_tag": "Internal",
+   "sensitivity_level": "Low",
+   "classified_by": "model",
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "verified": true,
+   "classified_with": "large",
+   "escalation_reason": "low confidence"
+  },
+  {
+   "table": "employees",
+   "column": "emp_code",
+   "data_type_tag": "ID",
+   "sensitivity_tag": "PII",
+   "sensitivity_level": "High",
+   "classified_by": "model",
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "verified": true,
+   "classified_with": "small",
+   "escalation_reason": null
+  },
+  {
+   "table": "employees",
+   "column": "employee_name",
+   "data_type_tag": "Text",
+   "sensitivity_tag": "PII",
+   "sensitivity_level": "High",
+   "classified_by": "model",
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "verified": true,
+   "classified_with": "small",
+   "escalation_reason": null
+  },
+  {
+   "table": "employees",
+   "column": "work_email",
+   "data_type_tag": "Text",
+   "sensitivity_tag": "PII",
+   "sensitivity_level": "High",
+   "classified_by": "model+rule:email",
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "verified": true,
+   "classified_with": "small",
+   "escalation_reason": null
+  },
+  {
+   "table": "employees",
+   "column": "department",
+   "data_type_tag": "Categorical",
+   "sensitivity_tag": "Internal",
+   "sensitivity_level": "Low",
+   "classified_by": "model",
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "verified": true,
+   "classified_with": "large",
+   "escalation_reason": "medium confidence"
+  },
+  {
+   "table": "employees",
+   "column": "designation",
+   "data_type_tag": "Categorical",
+   "sensitivity_tag": "Internal",
+   "sensitivity_level": "Low",
+   "classified_by": "model",
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "verified": true,
+   "classified_with": "large",
+   "escalation_reason": "medium confidence"
+  },
+  {
+   "table": "employees",
+   "column": "annual_ctc",
+   "data_type_tag": "Numeric",
+   "sensitivity_tag": "Financial",
+   "sensitivity_level": "High",
+   "classified_by": "model",
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "verified": true,
+   "classified_with": "small",
+   "escalation_reason": null
+  },
+  {
+   "table": "employees",
+   "column": "bank_account_no",
+   "data_type_tag": "ID",
+   "sensitivity_tag": "Financial",
+   "sensitivity_level": "High",
+   "classified_by": "model",
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "verified": true,
+   "classified_with": "small",
+   "escalation_reason": null
+  },
+  {
+   "table": "employees",
+   "column": "date_of_joining",
+   "data_type_tag": "DateTime",
+   "sensitivity_tag": "Internal",
+   "sensitivity_level": "Low",
+   "classified_by": "model",
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "verified": true,
+   "classified_with": "large",
+   "escalation_reason": "medium confidence"
+  },
+  {
+   "table": "employees",
+   "column": "manager_emp_code",
+   "data_type_tag": "ID",
+   "sensitivity_tag": "PII",
+   "sensitivity_level": "High",
+   "classified_by": "model",
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "verified": true,
+   "classified_with": "small",
+   "escalation_reason": null
+  },
+  {
+   "table": "kyc_records",
+   "column": "kyc_id",
+   "data_type_tag": "ID",
+   "sensitivity_tag": "Internal",
+   "sensitivity_level": "Low",
+   "classified_by": "model",
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "verified": true,
+   "classified_with": "small",
+   "escalation_reason": null
+  },
+  {
+   "table": "kyc_records",
+   "column": "customer_id",
+   "data_type_tag": "ID",
+   "sensitivity_tag": "Internal",
+   "sensitivity_level": "Low",
+   "classified_by": "model",
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "verified": true,
+   "classified_with": "small",
+   "escalation_reason": null
+  },
+  {
+   "table": "kyc_records",
+   "column": "aadhaar_number",
+   "data_type_tag": "ID",
+   "sensitivity_tag": "PII",
+   "sensitivity_level": "High",
+   "classified_by": "model+rule:aadhaar",
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "verified": true,
+   "classified_with": "small",
+   "escalation_reason": null
+  },
+  {
+   "table": "kyc_records",
+   "column": "pan",
+   "data_type_tag": "ID",
+   "sensitivity_tag": "PII",
+   "sensitivity_level": "High",
+   "classified_by": "model+rule:pan",
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "verified": true,
+   "classified_with": "small",
+   "escalation_reason": null
+  },
+  {
+   "table": "kyc_records",
+   "column": "passport_no",
+   "data_type_tag": "ID",
+   "sensitivity_tag": "PII",
+   "sensitivity_level": "High",
+   "classified_by": "model",
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "verified": true,
+   "classified_with": "small",
+   "escalation_reason": null
+  },
+  {
+   "table": "kyc_records",
+   "column": "verified_on",
+   "data_type_tag": "DateTime",
+   "sensitivity_tag": "Internal",
+   "sensitivity_level": "Low",
+   "classified_by": "model",
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "verified": true,
+   "classified_with": "small",
+   "escalation_reason": null
+  },
+  {
+   "table": "kyc_records",
+   "column": "verification_status",
+   "data_type_tag": "Categorical",
+   "sensitivity_tag": "Internal",
+   "sensitivity_level": "Low",
+   "classified_by": "model",
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "verified": true,
+   "classified_with": "small",
+   "escalation_reason": null
+  },
+  {
+   "table": "patient_visits",
+   "column": "visit_id",
+   "data_type_tag": "Numeric",
+   "sensitivity_tag": "Internal",
+   "sensitivity_level": "Low",
+   "classified_by": "model",
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "verified": true,
+   "classified_with": "small",
+   "escalation_reason": null
+  },
+  {
+   "table": "patient_visits",
+   "column": "patient_name",
+   "data_type_tag": "Text",
+   "sensitivity_tag": "PII",
+   "sensitivity_level": "High",
+   "classified_by": "model",
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "verified": true,
+   "classified_with": "small",
+   "escalation_reason": null
+  },
+  {
+   "table": "patient_visits",
+   "column": "abha_id",
+   "data_type_tag": "ID",
+   "sensitivity_tag": "PII",
+   "sensitivity_level": "High",
+   "classified_by": "model+rule:phone",
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "verified": true,
+   "classified_with": "small",
+   "escalation_reason": null
+  },
+  {
+   "table": "patient_visits",
+   "column": "blood_group",
+   "data_type_tag": "Categorical",
+   "sensitivity_tag": "Health",
+   "sensitivity_level": "High",
+   "classified_by": "model",
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "verified": true,
+   "classified_with": "small",
+   "escalation_reason": null
+  },
+  {
+   "table": "patient_visits",
+   "column": "diagnosis",
+   "data_type_tag": "Text",
+   "sensitivity_tag": "Health",
+   "sensitivity_level": "High",
+   "classified_by": "model",
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "verified": true,
+   "classified_with": "small",
+   "escalation_reason": null
+  },
+  {
+   "table": "patient_visits",
+   "column": "prescribed_medicine",
+   "data_type_tag": "Text",
+   "sensitivity_tag": "Health",
+   "sensitivity_level": "High",
+   "classified_by": "model",
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "verified": true,
+   "classified_with": "small",
+   "escalation_reason": null
+  },
+  {
+   "table": "patient_visits",
+   "column": "visit_date",
+   "data_type_tag": "DateTime",
+   "sensitivity_tag": "PII",
+   "sensitivity_level": "Medium",
+   "classified_by": "model",
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "verified": true,
+   "classified_with": "small",
+   "escalation_reason": null
+  },
+  {
+   "table": "patient_visits",
+   "column": "doctor_id",
+   "data_type_tag": "ID",
+   "sensitivity_tag": "Internal",
+   "sensitivity_level": "Low",
+   "classified_by": "model",
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "verified": true,
+   "classified_with": "small",
+   "escalation_reason": null
+  },
+  {
+   "table": "patient_visits",
+   "column": "consultation_fee",
+   "data_type_tag": "Numeric",
+   "sensitivity_tag": "Financial",
+   "sensitivity_level": "Medium",
+   "classified_by": "model",
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "verified": true,
+   "classified_with": "small",
+   "escalation_reason": null
+  },
+  {
+   "table": "payments",
+   "column": "payment_id",
+   "data_type_tag": "ID",
+   "sensitivity_tag": "Internal",
+   "sensitivity_level": "Low",
+   "classified_by": "model",
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "verified": true,
+   "classified_with": "small",
+   "escalation_reason": null
+  },
+  {
+   "table": "payments",
+   "column": "order_id",
+   "data_type_tag": "ID",
+   "sensitivity_tag": "Internal",
+   "sensitivity_level": "Low",
+   "classified_by": "model",
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "verified": true,
+   "classified_with": "small",
+   "escalation_reason": null
+  },
+  {
+   "table": "payments",
+   "column": "ref_no",
+   "data_type_tag": "Text",
+   "sensitivity_tag": "Financial",
+   "sensitivity_level": "High",
+   "classified_by": "model+rule:credit_card",
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "verified": true,
+   "classified_with": "small",
+   "escalation_reason": null
+  },
+  {
+   "table": "payments",
+   "column": "upi_id",
+   "data_type_tag": "Text",
+   "sensitivity_tag": "Financial",
+   "sensitivity_level": "High",
+   "classified_by": "model",
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "verified": true,
+   "classified_with": "small",
+   "escalation_reason": null
+  },
+  {
+   "table": "payments",
+   "column": "ifsc_code",
+   "data_type_tag": "Text",
+   "sensitivity_tag": "Financial",
+   "sensitivity_level": "Medium",
+   "classified_by": "model",
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "verified": true,
+   "classified_with": "small",
+   "escalation_reason": null
+  },
+  {
+   "table": "payments",
+   "column": "amount_inr",
+   "data_type_tag": "Numeric",
+   "sensitivity_tag": "Financial",
+   "sensitivity_level": "Medium",
+   "classified_by": "model",
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "verified": true,
+   "classified_with": "small",
+   "escalation_reason": null
+  },
+  {
+   "table": "payments",
+   "column": "payment_method",
+   "data_type_tag": "Categorical",
+   "sensitivity_tag": "Internal",
+   "sensitivity_level": "Low",
+   "classified_by": "model",
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "verified": true,
+   "classified_with": "small",
+   "escalation_reason": null
+  },
+  {
+   "table": "payments",
+   "column": "paid_at",
+   "data_type_tag": "DateTime",
+   "sensitivity_tag": "Internal",
+   "sensitivity_level": "Low",
+   "classified_by": "model",
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "verified": true,
+   "classified_with": "small",
+   "escalation_reason": null
+  },
+  {
+   "table": "payments",
+   "column": "is_refunded",
+   "data_type_tag": "Boolean",
+   "sensitivity_tag": "Internal",
+   "sensitivity_level": "Low",
+   "classified_by": "model",
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "verified": true,
+   "classified_with": "small",
+   "escalation_reason": null
+  },
+  {
+   "table": "products",
+   "column": "sku",
+   "data_type_tag": "ID",
+   "sensitivity_tag": "Internal",
+   "sensitivity_level": "Low",
+   "classified_by": "model",
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "verified": true,
+   "classified_with": "small",
+   "escalation_reason": null
+  },
+  {
+   "table": "products",
+   "column": "product_name",
+   "data_type_tag": "Categorical",
+   "sensitivity_tag": "Public",
+   "sensitivity_level": "Low",
+   "classified_by": "model",
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "verified": true,
+   "classified_with": "small",
+   "escalation_reason": null
+  },
+  {
+   "table": "products",
+   "column": "category",
+   "data_type_tag": "Categorical",
+   "sensitivity_tag": "Public",
+   "sensitivity_level": "Low",
+   "classified_by": "model",
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "verified": true,
+   "classified_with": "small",
+   "escalation_reason": null
+  },
+  {
+   "table": "products",
+   "column": "mrp",
+   "data_type_tag": "Numeric",
+   "sensitivity_tag": "Financial",
+   "sensitivity_level": "Medium",
+   "classified_by": "model",
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "verified": true,
+   "classified_with": "small",
+   "escalation_reason": null
+  },
+  {
+   "table": "products",
+   "column": "unit_cost",
+   "data_type_tag": "Numeric",
+   "sensitivity_tag": "Financial",
+   "sensitivity_level": "Medium",
+   "classified_by": "model",
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "verified": true,
+   "classified_with": "small",
+   "escalation_reason": null
+  },
+  {
+   "table": "products",
+   "column": "stock_qty",
+   "data_type_tag": "Numeric",
+   "sensitivity_tag": "Internal",
+   "sensitivity_level": "Low",
+   "classified_by": "model",
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "verified": true,
+   "classified_with": "small",
+   "escalation_reason": null
+  },
+  {
+   "table": "products",
+   "column": "launched_on",
+   "data_type_tag": "DateTime",
+   "sensitivity_tag": "Internal",
+   "sensitivity_level": "Low",
+   "classified_by": "model",
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "verified": true,
+   "classified_with": "small",
+   "escalation_reason": null
+  },
+  {
+   "table": "support_tickets",
+   "column": "ticket_id",
+   "data_type_tag": "ID",
+   "sensitivity_tag": "Internal",
+   "sensitivity_level": "Low",
+   "classified_by": "model",
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "verified": true,
+   "classified_with": "small",
+   "escalation_reason": null
+  },
+  {
+   "table": "support_tickets",
+   "column": "customer_id",
+   "data_type_tag": "ID",
+   "sensitivity_tag": "Internal",
+   "sensitivity_level": "Low",
+   "classified_by": "model",
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "verified": true,
+   "classified_with": "small",
+   "escalation_reason": null
+  },
+  {
+   "table": "support_tickets",
+   "column": "subject",
+   "data_type_tag": "Categorical",
+   "sensitivity_tag": "Internal",
+   "sensitivity_level": "Low",
+   "classified_by": "model",
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "verified": true,
+   "classified_with": "small",
+   "escalation_reason": null
+  },
+  {
+   "table": "support_tickets",
+   "column": "agent_notes",
+   "data_type_tag": "Text",
+   "sensitivity_tag": "PII",
+   "sensitivity_level": "High",
+   "classified_by": "model",
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "verified": true,
+   "classified_with": "small",
+   "escalation_reason": null
+  },
+  {
+   "table": "support_tickets",
+   "column": "priority",
+   "data_type_tag": "Categorical",
+   "sensitivity_tag": "Internal",
+   "sensitivity_level": "Low",
+   "classified_by": "model",
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "verified": true,
+   "classified_with": "small",
+   "escalation_reason": null
+  },
+  {
+   "table": "support_tickets",
+   "column": "created_at",
+   "data_type_tag": "DateTime",
+   "sensitivity_tag": "Internal",
+   "sensitivity_level": "Low",
+   "classified_by": "model",
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "verified": true,
+   "classified_with": "small",
+   "escalation_reason": null
+  },
+  {
+   "table": "support_tickets",
+   "column": "csat_score",
+   "data_type_tag": "Numeric",
+   "sensitivity_tag": "Internal",
+   "sensitivity_level": "Low",
+   "classified_by": "model",
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "verified": true,
+   "classified_with": "small",
+   "escalation_reason": null
+  },
+  {
+   "table": "web_sessions",
+   "column": "session_id",
+   "data_type_tag": "ID",
+   "sensitivity_tag": "Internal",
+   "sensitivity_level": "Low",
+   "classified_by": "model",
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "verified": true,
+   "classified_with": "small",
+   "escalation_reason": null
+  },
+  {
+   "table": "web_sessions",
+   "column": "ip_address",
+   "data_type_tag": "Text",
+   "sensitivity_tag": "PII",
+   "sensitivity_level": "Medium",
+   "classified_by": "model+rule:ipv4",
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "verified": true,
+   "classified_with": "small",
+   "escalation_reason": null
+  },
+  {
+   "table": "web_sessions",
+   "column": "user_agent",
+   "data_type_tag": "Text",
+   "sensitivity_tag": "Internal",
+   "sensitivity_level": "Low",
+   "classified_by": "model",
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "verified": true,
+   "classified_with": "small",
+   "escalation_reason": null
+  },
+  {
+   "table": "web_sessions",
+   "column": "landing_page",
+   "data_type_tag": "Text",
+   "sensitivity_tag": "Internal",
+   "sensitivity_level": "Low",
+   "classified_by": "model",
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "verified": true,
+   "classified_with": "small",
+   "escalation_reason": null
+  },
+  {
+   "table": "web_sessions",
+   "column": "country",
+   "data_type_tag": "Categorical",
+   "sensitivity_tag": "Public",
+   "sensitivity_level": "Low",
+   "classified_by": "model",
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "verified": true,
+   "classified_with": "small",
+   "escalation_reason": null
+  },
+  {
+   "table": "web_sessions",
+   "column": "duration_sec",
+   "data_type_tag": "Numeric",
+   "sensitivity_tag": "Internal",
+   "sensitivity_level": "Low",
+   "classified_by": "model",
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "verified": true,
+   "classified_with": "small",
+   "escalation_reason": null
+  },
+  {
+   "table": "web_sessions",
+   "column": "converted",
+   "data_type_tag": "Boolean",
+   "sensitivity_tag": "Internal",
+   "sensitivity_level": "Low",
+   "classified_by": "model",
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "verified": true,
+   "classified_with": "small",
+   "escalation_reason": null
+  }
+ ],
+ "wall_seconds": 401.9,
+ "tokens_by_tier": {
+  "small": {
+   "calls": 24,
+   "tokens": 60701
+  },
+  "large": {
+   "calls": 2,
+   "tokens": 5053
+  }
+ },
+ "escalation_rate": 0.136
+}

@@ -133,10 +133,29 @@ What the numbers changed:
   seeing golden-set errors. A separate 29-column held-out set from other
   domains (loans, telecom, students, shipments) gives the honest estimate.
 
-**Still to measure:** the held-out score, whether routing easy columns to the
-small model keeps High recall at 1.0, and whether stored review corrections
-improve held-out accuracy. These runs need the evaluation account's daily
-quota; results will be added to [`eval/README.md`](../eval/README.md).
+**On unseen tables** (29 columns from loans, telecom, students and shipments),
+the same configuration scored High recall 1.0 in one run and 0.909 in the
+next. The difference is one column: `cibil_score`, a credit score, flips
+between High and Medium. No pattern detector can catch a bare number, so this
+is the kind of column the review queue exists for. Reporting a range from
+repeated runs is more honest than quoting the better run.
+
+**Routing** easy columns to the small model kept High recall at 1.0 on the
+golden set with only 13.6% of columns escalated, using about 93% fewer
+large-model tokens. Every extra error was in the safe direction (employee codes
+rated PII/High), which costs reviewers time but never hides sensitive data.
+
+**The review-loop evaluation found a bug.** Simulating stewards who had
+corrected five golden-set columns, every held-out column received those
+corrections as examples, though none was the same kind of column. The
+embedding scored unrelated column descriptions at 0.72-0.80, above the 0.6
+threshold, and the injected examples visibly changed answers (two date columns
+copied a corrected `visit_date` and went up to Medium). Calibrating on pairs of
+same-kind columns (0.83-0.90) and different-kind columns (0.72-0.78) moved the
+threshold to 0.82; the rerun injected nothing. A first reading of that run
+blamed the corrections for the `cibil_score` miss; the rerun, with no examples
+at all, missed it too, which is how the run-to-run variation above was found.
+Full tables are in [`eval/README.md`](../eval/README.md).
 
 ## Engineering practice
 
@@ -163,8 +182,9 @@ quota; results will be added to [`eval/README.md`](../eval/README.md).
 
 ## What I would do next
 
-1. Finish the held-out and routing evaluations and repeat runs to report
-   variance, not single numbers.
+1. Repeat every evaluation several times and report mean and spread, and add a
+   held-out table that shares column kinds with stored corrections, to measure
+   the gain a correction gives when it does apply.
 2. Real login with token-based auth, replacing workspace IDs.
 3. Extend the SQL agent's guard to MySQL.
 4. Scheduled re-scans of connected databases that flag new or changed columns
