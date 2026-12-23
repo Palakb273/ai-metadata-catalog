@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { fetchHistory } from '../lib/api'
 import Spinner from '../components/Spinner'
+import { getUserId } from '../lib/userId'
 
 export default function History() {
   const [entries, setEntries] = useState([])
@@ -83,6 +84,13 @@ export default function History() {
             <h1 className="text-2xl sm:text-3xl font-bold text-surface-800">Analysis History</h1>
             <p className="text-sm text-surface-400 mt-1">
               {entries.length} schema{entries.length !== 1 ? 's' : ''} analyzed
+            </p>
+            <p className="text-xs text-surface-400 mt-1" title="Set this as CATALOG_USER_ID to use these catalogs from an MCP client">
+              Workspace ID (for the MCP server):{' '}
+              <button id="btn-copy-workspace" onClick={() => navigator.clipboard?.writeText(getUserId())}
+                className="font-mono text-surface-600 hover:text-primary-600 underline decoration-dotted">
+                {getUserId()}
+              </button>
             </p>
           </div>
           <button
