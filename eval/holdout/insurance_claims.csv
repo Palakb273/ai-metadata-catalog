@@ -1,0 +1,41 @@
+claim_id,policy_number,claimant_name,icd10_code,claim_amount,hospital_name,admitted_on,claim_status
+560000,POL283396760,Ananya Khan,N39.0,519337.0,Lotus Clinic,2023-04-16,rejected
+560001,POL977840731,Sahil Mehta,J45.909,502754.0,City Care Hospital,2025-03-22,rejected
+560002,POL672031195,Karan Das,N39.0,375031.0,Lotus Clinic,2023-09-07,pending
+560003,POL270746733,Karan Das,E11.9,309939.0,Lotus Clinic,2024-08-28,rejected
+560004,POL942150718,Priya Joshi,J45.909,492352.0,City Care Hospital,2023-06-27,pending
+560005,POL818983106,Arjun Patel,N39.0,753890.0,City Care Hospital,2024-08-29,pending
+560006,POL597044149,Rohan Nair,E11.9,740711.0,City Care Hospital,2023-11-12,rejected
+560007,POL174740628,Aditya Mehta,N39.0,695352.0,Sunrise Multispeciality,2023-12-02,rejected
+560008,POL792551787,Meera Sharma,E11.9,199763.0,City Care Hospital,2024-08-17,pending
+560009,POL969558400,Riya Gupta,I10,410412.0,Sunrise Multispeciality,2024-02-04,pending
+560010,POL720549135,Karan Iyer,I10,614958.0,Sunrise Multispeciality,2023-11-03,pending
+560011,POL952923229,Meera Reddy,K35.80,647423.0,Sunrise Multispeciality,2023-04-02,pending
+560012,POL108717978,Aditya Nair,K35.80,763635.0,Sunrise Multispeciality,2023-03-05,rejected
+560013,POL689360922,Riya Sharma,N39.0,739574.0,Sunrise Multispeciality,2023-04-23,rejected
+560014,POL133484360,Vikram Das,N39.0,357870.0,Sunrise Multispeciality,2024-12-29,rejected
+560015,POL535974242,Priya Das,N39.0,194038.0,City Care Hospital,2024-05-01,settled
+560016,POL302107025,Isha Das,J45.909,756767.0,City Care Hospital,2023-10-23,pending
+560017,POL234807378,Neha Sharma,E11.9,585308.0,City Care Hospital,2025-01-08,rejected
+560018,POL806443412,Priya Gupta,E11.9,127812.0,Sunrise Multispeciality,2025-05-30,rejected
+560019,POL947105447,Sahil Joshi,K35.80,562807.0,Sunrise Multispeciality,2024-06-05,rejected
+560020,POL692759204,Karan Das,J45.909,207038.0,Sunrise Multispeciality,2024-09-11,settled
+560021,POL720556736,Karan Patel,I10,642356.0,Sunrise Multispeciality,2024-02-25,pending
+560022,POL718853630,Rohan Sharma,E11.9,513494.0,Lotus Clinic,2024-01-13,settled
+560023,POL723058861,Karan Patel,E11.9,132168.0,Lotus Clinic,2024-06-23,rejected
+560024,POL599221581,Isha Mehta,N39.0,801474.0,City Care Hospital,2023-09-09,rejected
+560025,POL777169078,Sahil Bose,E11.9,617246.0,Lotus Clinic,2025-03-28,pending
+560026,POL435544022,Aditya Sharma,J45.909,483855.0,City Care Hospital,2024-04-25,rejected
+560027,POL650467819,Karan Joshi,J45.909,381809.0,Sunrise Multispeciality,2023-10-24,settled
+560028,POL137931259,Sahil Joshi,J45.909,655640.0,Lotus Clinic,2023-09-24,settled
+560029,POL775705787,Karan Joshi,I10,517710.0,Lotus Clinic,2023-10-26,pending
+560030,POL770355280,Riya Reddy,K35.80,78847.0,Lotus Clinic,2023-03-20,rejected
+560031,POL370637678,Neha Joshi,J45.909,251319.0,Sunrise Multispeciality,2023-01-15,pending
+560032,POL219775258,Aditya Gupta,N39.0,666376.0,Lotus Clinic,2024-04-02,rejected
+560033,POL967412340,Neha Reddy,I10,439002.0,Lotus Clinic,2025-06-01,settled
+560034,POL468130224,Arjun Gupta,N39.0,840878.0,City Care Hospital,2025-05-07,rejected
+560035,POL908271285,Priya Das,I10,596297.0,Lotus Clinic,2024-10-14,settled
+560036,POL326405706,Aditya Patel,J45.909,53622.0,Sunrise Multispeciality,2025-02-12,settled
+560037,POL156396358,Neha Singh,K35.80,431228.0,Sunrise Multispeciality,2025-02-03,pending
+560038,POL350891920,Priya Bose,K35.80,429758.0,City Care Hospital,2024-06-27,rejected
+560039,POL112737840,Ananya Singh,K35.80,612252.0,Lotus Clinic,2024-11-30,settled

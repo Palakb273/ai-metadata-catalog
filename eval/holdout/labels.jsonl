@@ -27,3 +27,58 @@
 {"table": "shipments", "column": "cod_amount", "data_type_tag": "Numeric", "sensitivity_tags": ["Financial"], "sensitivity_level": "Medium"}
 {"table": "shipments", "column": "courier_partner", "data_type_tag": "Categorical", "sensitivity_tags": ["Internal", "Public"], "sensitivity_level": "Low"}
 {"table": "shipments", "column": "delivered_at", "data_type_tag": "DateTime", "sensitivity_tags": ["Internal"], "sensitivity_level": "Low"}
+{"table": "insurance_claims", "column": "claim_id", "data_type_tag": "ID", "sensitivity_tags": ["Internal"], "sensitivity_level": "Low"}
+{"table": "insurance_claims", "column": "policy_number", "data_type_tag": "ID", "sensitivity_tags": ["Financial", "PII"], "sensitivity_level": "Medium"}
+{"table": "insurance_claims", "column": "claimant_name", "data_type_tag": "Text", "sensitivity_tags": ["PII"], "sensitivity_level": "High"}
+{"table": "insurance_claims", "column": "icd10_code", "data_type_tag": "Categorical", "sensitivity_tags": ["Health"], "sensitivity_level": "High"}
+{"table": "insurance_claims", "column": "claim_amount", "data_type_tag": "Numeric", "sensitivity_tags": ["Financial"], "sensitivity_level": "Medium"}
+{"table": "insurance_claims", "column": "hospital_name", "data_type_tag": "Categorical", "sensitivity_tags": ["Public", "Internal"], "sensitivity_level": "Low"}
+{"table": "insurance_claims", "column": "admitted_on", "data_type_tag": "DateTime", "sensitivity_tags": ["Internal", "Health"], "sensitivity_level": "Medium"}
+{"table": "insurance_claims", "column": "claim_status", "data_type_tag": "Categorical", "sensitivity_tags": ["Internal"], "sensitivity_level": "Low"}
+{"table": "payroll", "column": "employee_id", "data_type_tag": "ID", "sensitivity_tags": ["Internal"], "sensitivity_level": "Low"}
+{"table": "payroll", "column": "uan_number", "data_type_tag": "ID", "sensitivity_tags": ["PII"], "sensitivity_level": "High"}
+{"table": "payroll", "column": "monthly_gross", "data_type_tag": "Numeric", "sensitivity_tags": ["Financial"], "sensitivity_level": "High"}
+{"table": "payroll", "column": "pf_deduction", "data_type_tag": "Numeric", "sensitivity_tags": ["Financial"], "sensitivity_level": "Medium"}
+{"table": "payroll", "column": "tax_regime", "data_type_tag": "Categorical", "sensitivity_tags": ["Internal", "Financial"], "sensitivity_level": "Low"}
+{"table": "payroll", "column": "pay_month", "data_type_tag": "Categorical", "sensitivity_tags": ["Internal"], "sensitivity_level": "Low"}
+{"table": "bank_transactions", "column": "txn_id", "data_type_tag": "ID", "sensitivity_tags": ["Internal"], "sensitivity_level": "Low"}
+{"table": "bank_transactions", "column": "account_number", "data_type_tag": "Text", "sensitivity_tags": ["Financial"], "sensitivity_level": "High"}
+{"table": "bank_transactions", "column": "txn_amount", "data_type_tag": "Numeric", "sensitivity_tags": ["Financial"], "sensitivity_level": "Medium"}
+{"table": "bank_transactions", "column": "merchant_name", "data_type_tag": "Categorical", "sensitivity_tags": ["Public", "Internal"], "sensitivity_level": "Low"}
+{"table": "bank_transactions", "column": "mcc_code", "data_type_tag": "Categorical", "sensitivity_tags": ["Internal"], "sensitivity_level": "Low"}
+{"table": "bank_transactions", "column": "channel", "data_type_tag": "Categorical", "sensitivity_tags": ["Internal"], "sensitivity_level": "Low"}
+{"table": "bank_transactions", "column": "txn_time", "data_type_tag": "DateTime", "sensitivity_tags": ["Internal"], "sensitivity_level": "Low"}
+{"table": "hotel_guests", "column": "booking_ref", "data_type_tag": "ID", "sensitivity_tags": ["Internal"], "sensitivity_level": "Low"}
+{"table": "hotel_guests", "column": "guest_name", "data_type_tag": "Text", "sensitivity_tags": ["PII"], "sensitivity_level": "High"}
+{"table": "hotel_guests", "column": "passport_number", "data_type_tag": "ID", "sensitivity_tags": ["PII"], "sensitivity_level": "High"}
+{"table": "hotel_guests", "column": "nationality", "data_type_tag": "Categorical", "sensitivity_tags": ["PII"], "sensitivity_level": "Medium"}
+{"table": "hotel_guests", "column": "room_number", "data_type_tag": "Categorical", "sensitivity_tags": ["Internal"], "sensitivity_level": "Low"}
+{"table": "hotel_guests", "column": "check_in", "data_type_tag": "DateTime", "sensitivity_tags": ["Internal"], "sensitivity_level": "Low"}
+{"table": "hotel_guests", "column": "total_bill", "data_type_tag": "Numeric", "sensitivity_tags": ["Financial"], "sensitivity_level": "Medium"}
+{"table": "ride_trips", "column": "trip_id", "data_type_tag": "ID", "sensitivity_tags": ["Internal"], "sensitivity_level": "Low"}
+{"table": "ride_trips", "column": "rider_phone", "data_type_tag": "Text", "sensitivity_tags": ["PII"], "sensitivity_level": "High"}
+{"table": "ride_trips", "column": "driver_license_no", "data_type_tag": "ID", "sensitivity_tags": ["PII"], "sensitivity_level": "High"}
+{"table": "ride_trips", "column": "pickup_lat", "data_type_tag": "Numeric", "sensitivity_tags": ["PII"], "sensitivity_level": "Medium"}
+{"table": "ride_trips", "column": "pickup_lng", "data_type_tag": "Numeric", "sensitivity_tags": ["PII"], "sensitivity_level": "Medium"}
+{"table": "ride_trips", "column": "fare_inr", "data_type_tag": "Numeric", "sensitivity_tags": ["Financial"], "sensitivity_level": "Medium"}
+{"table": "ride_trips", "column": "driver_rating", "data_type_tag": "Numeric", "sensitivity_tags": ["Internal"], "sensitivity_level": "Low"}
+{"table": "ride_trips", "column": "trip_status", "data_type_tag": "Categorical", "sensitivity_tags": ["Internal"], "sensitivity_level": "Low"}
+{"table": "lab_results", "column": "sample_id", "data_type_tag": "ID", "sensitivity_tags": ["Internal"], "sensitivity_level": "Low"}
+{"table": "lab_results", "column": "patient_mrn", "data_type_tag": "ID", "sensitivity_tags": ["PII", "Health"], "sensitivity_level": "High"}
+{"table": "lab_results", "column": "test_name", "data_type_tag": "Categorical", "sensitivity_tags": ["Health"], "sensitivity_level": "Medium"}
+{"table": "lab_results", "column": "result_value", "data_type_tag": "Numeric", "sensitivity_tags": ["Health"], "sensitivity_level": "High"}
+{"table": "lab_results", "column": "reference_range", "data_type_tag": "Text", "sensitivity_tags": ["Public"], "sensitivity_level": "Low"}
+{"table": "lab_results", "column": "reported_at", "data_type_tag": "DateTime", "sensitivity_tags": ["Internal", "Health"], "sensitivity_level": "Medium"}
+{"table": "app_users", "column": "user_id", "data_type_tag": "ID", "sensitivity_tags": ["Internal"], "sensitivity_level": "Low"}
+{"table": "app_users", "column": "username", "data_type_tag": "Text", "sensitivity_tags": ["PII"], "sensitivity_level": "Medium"}
+{"table": "app_users", "column": "bio", "data_type_tag": "Text", "sensitivity_tags": ["PII", "Internal"], "sensitivity_level": "Medium"}
+{"table": "app_users", "column": "last_login_ip", "data_type_tag": "Text", "sensitivity_tags": ["PII"], "sensitivity_level": "Medium"}
+{"table": "app_users", "column": "signup_source", "data_type_tag": "Categorical", "sensitivity_tags": ["Internal"], "sensitivity_level": "Low"}
+{"table": "app_users", "column": "is_premium", "data_type_tag": "Boolean", "sensitivity_tags": ["Internal"], "sensitivity_level": "Low"}
+{"table": "school_fees", "column": "receipt_no", "data_type_tag": "ID", "sensitivity_tags": ["Internal"], "sensitivity_level": "Low"}
+{"table": "school_fees", "column": "student_admission_no", "data_type_tag": "ID", "sensitivity_tags": ["Internal", "PII"], "sensitivity_level": "Low"}
+{"table": "school_fees", "column": "parent_name", "data_type_tag": "Text", "sensitivity_tags": ["PII"], "sensitivity_level": "High"}
+{"table": "school_fees", "column": "parent_email", "data_type_tag": "Text", "sensitivity_tags": ["PII"], "sensitivity_level": "High"}
+{"table": "school_fees", "column": "fee_amount", "data_type_tag": "Numeric", "sensitivity_tags": ["Financial"], "sensitivity_level": "Medium"}
+{"table": "school_fees", "column": "payment_mode", "data_type_tag": "Categorical", "sensitivity_tags": ["Internal"], "sensitivity_level": "Low"}
+{"table": "school_fees", "column": "scholarship_category", "data_type_tag": "Categorical", "sensitivity_tags": ["PII"], "sensitivity_level": "High"}
