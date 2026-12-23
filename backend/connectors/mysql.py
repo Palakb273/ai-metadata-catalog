@@ -75,7 +75,8 @@ def _connect(dsn: str):
             database=(p.path or "/").lstrip("/") or None,
             connect_timeout=CONNECT_TIMEOUT_S, read_timeout=30, charset="utf8mb4", autocommit=False,
         )
-    except pymysql.Error as e:
+    except (pymysql.Error, RuntimeError) as e:
+        # RuntimeError: PyMySQL raises it for auth plugins it can't run (e.g. no cryptography package).
         raise ConnectorError(f"Could not connect: {redact(str(e), dsn)}")
 
 
