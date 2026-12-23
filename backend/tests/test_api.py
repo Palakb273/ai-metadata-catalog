@@ -129,6 +129,30 @@ def test_connect_postgres_user_errors_are_400(client, monkeypatch):
     assert r.status_code == 400 and "private" in r.json()["error"]
 
 
+def test_connect_mysql_maps_default_schema_to_dsn_database(client, monkeypatch):
+    from connectors import mysql
+    seen = {}
+
+    def fake(dsn, schema, tables, rows):
+        seen["schema"] = schema
+        return {"schema_name": "shop", "columns": [], "relationships": [], "source": "mysql"}
+    monkeypatch.setattr(mysql, "introspect", fake)
+    r = client.post("/connect/mysql", headers=H, json={"dsn": "mysql://u@db.example.com/shop"})
+    assert r.status_code == 200 and seen["schema"] == ""  # "" = use the database in the URL
+    client.post("/connect/mysql", headers=H, json={"dsn": "mysql://u@db.example.com/shop", "db_schema": "crm"})
+    assert seen["schema"] == "crm"
+
+
+def test_connect_mysql_user_errors_are_400(client, monkeypatch):
+    from connectors import mysql
+
+    def boom(*a):
+        raise mysql.ConnectorError("Use a mysql:// connection string")
+    monkeypatch.setattr(mysql, "introspect", boom)
+    r = client.post("/connect/mysql", headers=H, json={"dsn": "postgresql://u@db.example.com/x"})
+    assert r.status_code == 400 and "mysql://" in r.json()["error"]
+
+
 def test_agent_sql_endpoint(client, monkeypatch):
     import sql_agent
 

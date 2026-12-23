@@ -56,8 +56,9 @@ export async function uploadSQL(sqlText, schemaName) {
  * Read a live Postgres schema. The connection string is sent once over HTTPS,
  * used for this request only and never stored by the backend.
  */
-export async function connectPostgres(dsn, dbSchema, tables) {
-  const response = await api.post('/connect/postgres', {
+export async function connectDatabase(dsn, dbSchema, tables) {
+  const engine = /^(mysql|mariadb):\/\//.test(dsn) ? 'mysql' : 'postgres'
+  const response = await api.post(`/connect/${engine}`, {
     dsn,
     db_schema: dbSchema || 'public',
     tables: tables && tables.length ? tables : null,

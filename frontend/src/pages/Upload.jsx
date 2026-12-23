@@ -1,6 +1,6 @@
 import { useState, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { uploadCSV, uploadSQL, connectPostgres, generateMetadata } from '../lib/api'
+import { uploadCSV, uploadSQL, connectDatabase, generateMetadata } from '../lib/api'
 import { rememberConnection } from '../lib/dbSession'
 import Spinner from '../components/Spinner'
 
@@ -50,8 +50,8 @@ export default function Upload() {
       setError('Please paste a SQL schema')
       return
     }
-    if (activeTab === 'db' && !/^postgres(ql)?:\/\//.test(dsn.trim())) {
-      setError('Enter a postgresql:// connection string')
+    if (activeTab === 'db' && !/^(postgres(ql)?|mysql|mariadb):\/\//.test(dsn.trim())) {
+      setError('Enter a postgresql:// or mysql:// connection string')
       return
     }
 
@@ -67,8 +67,9 @@ export default function Upload() {
       } else if (activeTab === 'db') {
         setStatusMessage('Reading live schema (read-only)...')
         const tables = dbTables.split(',').map((t) => t.trim()).filter(Boolean)
-        parsed = await connectPostgres(dsn.trim(), dbSchema.trim(), tables)
-        rememberConnection(dsn.trim(), dbSchema.trim()) // in memory only, for the SQL agent
+        parsed = await connectDatabase(dsn.trim(), dbSchema.trim(), tables)
+        // In memory only, for the SQL agent (Postgres only for now).
+        if (parsed.source === 'postgres') rememberConnection(dsn.trim(), dbSchema.trim())
         setDsn('')
       } else {
         parsed = await uploadSQL(sqlText, schemaName)
@@ -180,7 +181,7 @@ export default function Upload() {
                 <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M4 7c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zm0 0v10c0 1.7 3.6 3 8 3s8-1.3 8-3V7M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3" />
                 </svg>
-                Connect Postgres
+                Connect database
               </span>
               {activeTab === 'db' && (
                 <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary-500 rounded-full" />
@@ -278,7 +279,7 @@ export default function Upload() {
                   <label htmlFor="db-dsn" className="block text-sm font-medium text-surface-700 mb-1.5">Connection string</label>
                   <input id="db-dsn" type="password" autoComplete="off" spellCheck={false} value={dsn}
                     onChange={(e) => setDsn(e.target.value)}
-                    placeholder="postgresql://readonly_user:password@host:5432/dbname"
+                    placeholder="postgresql://... or mysql://... (read-only user)"
                     className="w-full rounded-xl border border-surface-200 px-4 py-2.5 text-sm text-surface-800 placeholder:text-surface-400 focus:outline-none focus:ring-2 focus:ring-primary-500/30 focus:border-primary-400 transition-all duration-200 font-mono" />
                   <p className="mt-1.5 text-xs text-surface-400">
                     Use a read-only user. Queries run in a read-only transaction, sample at most 200 rows per table,
@@ -287,7 +288,7 @@ export default function Upload() {
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label htmlFor="db-schema" className="block text-sm font-medium text-surface-700 mb-1.5">Schema</label>
+                    <label htmlFor="db-schema" className="block text-sm font-medium text-surface-700 mb-1.5">Schema <span className="font-normal text-surface-400">(MySQL: keep public to use the database in the URL)</span></label>
                     <input id="db-schema" type="text" value={dbSchema} onChange={(e) => setDbSchema(e.target.value)}
                       placeholder="public" className="w-full rounded-xl border border-surface-200 px-4 py-2.5 text-sm text-surface-800 placeholder:text-surface-400 focus:outline-none focus:ring-2 focus:ring-primary-500/30 focus:border-primary-400 transition-all duration-200" />
                   </div>

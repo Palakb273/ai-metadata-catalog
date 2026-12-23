@@ -317,7 +317,7 @@ export default function Catalog() {
         </div>
 
         {/* SQL agent: only for catalogs read from a live database */}
-        {metadata.some((c) => c.profile?.declared_type) && (
+        {metadata.some((c) => c.profile?.declared_type && c.profile?.db_engine !== 'mysql') && (
           <div className="mt-8">
             <SqlAgentPanel metadata={metadata} relationships={relationships} catalogId={catalogId} />
           </div>
