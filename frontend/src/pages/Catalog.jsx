@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import MetadataTable from '../components/Table'
 import ChatPanel from '../components/ChatPanel'
 import SqlAgentPanel from '../components/SqlAgentPanel'
+import CompliancePanel from '../components/CompliancePanel'
 import ColumnCard from '../components/ColumnCard'
 import { fetchReviewQueue } from '../lib/api'
 
@@ -281,6 +282,10 @@ export default function Catalog() {
             </ul>
           </div>
         )}
+
+        <div className="mt-8">
+          <CompliancePanel metadata={metadata} catalogId={catalogId} schemaName={schemaName} />
+        </div>
 
         {/* SQL agent: only for catalogs read from a live database */}
         {metadata.some((c) => c.profile?.declared_type) && (

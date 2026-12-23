@@ -130,3 +130,15 @@ export async function reviewColumn(catalogId, review) {
   const response = await api.post(`/catalogs/${encodeURIComponent(catalogId)}/review`, review)
   return response.data.column
 }
+
+/**
+ * DPDP/GDPR exposure report. Saved catalogs are read server-side; unsaved ones send their metadata.
+ * format 'md' returns Markdown text for download.
+ */
+export async function fetchComplianceReport({ catalogId, metadata, schemaName }, format = 'json') {
+  const config = format === 'md' ? { params: { format }, responseType: 'text' } : {}
+  const response = catalogId
+    ? await api.get(`/catalogs/${encodeURIComponent(catalogId)}/compliance`, config)
+    : await api.post('/compliance', { metadata, schema_name: schemaName }, config)
+  return response.data
+}
