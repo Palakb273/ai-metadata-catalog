@@ -331,6 +331,12 @@ async def agent_sql(request: Request, body: AgentQueryRequest):
         raise server_error("SQL agent", e)
 
 
+@app.get("/catalogs/{catalog_id}")
+async def read_catalog(catalog_id: str, request: Request):
+    """One saved catalog with its columns and relationships."""
+    return _own_catalog(get_user_id(request), catalog_id)
+
+
 @app.get("/catalogs/{catalog_id}/review-queue")
 async def get_review_queue(catalog_id: str, request: Request):
     """Columns ordered by how likely they are to need a human decision."""

@@ -81,3 +81,9 @@ def test_export_rejects_unknown_format_and_other_users(api):
 def test_export_unsaved_catalog():
     r = TestClient(main.app).post("/export/dbt", headers=H, json={"metadata": [PHONE]})
     assert r.status_code == 200 and "phone" in r.text
+
+
+def test_read_saved_catalog(api):
+    r = api.get(f"/catalogs/{api.catalog_id}", headers=H)
+    assert r.status_code == 200 and r.json()["schema_name"] == "shop" and len(r.json()["metadata"]) == 2
+    assert api.get(f"/catalogs/{api.catalog_id}", headers={"X-User-Id": "mallory-0000-02"}).status_code == 404
