@@ -1,8 +1,9 @@
 # AI Metadata Catalog Assistant
 
-Upload a CSV or SQL schema and get a governed data catalog: every column profiled, classified for sensitivity (PII, Financial, Health), described in business terms and checked by a reviewer step. Then ask questions about the dataset in a chat that retrieves the relevant columns and cites them.
+Upload a CSV or SQL schema, or connect a live Postgres or MySQL database, and get a governed data catalog: every column profiled, classified for sensitivity (PII, Financial, Health), described in business terms and checked by a reviewer step. Then ask questions about the dataset in a chat that retrieves the relevant columns and cites them.
 
-**Live demo:** [ai-metadata-catalog frontend](https://ai-metadata-catalog.vercel.app) · API on Render
+**Live demo:** [ai-metadata-catalog frontend](https://ai-metadata-catalog.vercel.app) · API on Render  
+**Case study:** [problem, design decisions, evaluation and limits](docs/CASE_STUDY.md)
 
 ---
 
