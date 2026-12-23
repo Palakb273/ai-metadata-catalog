@@ -50,6 +50,19 @@ def _is_category(profile: dict) -> bool:
             and not profile.get("pattern_matches"))
 
 
+def digit_counts(col: dict) -> list[int]:
+    """Distinct digit counts of the real sample values (e.g. [12] for Aadhaar written as 9999 9999 9999).
+    Models miscount digits in masked shapes that contain separators; a count reveals nothing personal."""
+    counts = set()
+    for v in col.get("sample_values", []):
+        if isinstance(v, bool):
+            continue
+        n = sum(ch.isdigit() for ch in str(v))
+        if n >= 4:
+            counts.add(n)
+    return sorted(counts)
+
+
 def safe_samples(col: dict) -> list:
     """Sample values as they may be shown to the LLM provider."""
     samples = col.get("sample_values", [])
