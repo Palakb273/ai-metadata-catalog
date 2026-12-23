@@ -156,7 +156,7 @@ def test_connect_mysql_user_errors_are_400(client, monkeypatch):
 def test_agent_sql_endpoint(client, monkeypatch):
     import sql_agent
 
-    async def fake_answer(question, metadata, relationships, execute, llm):
+    async def fake_answer(question, metadata, relationships, execute, llm, **kw):
         return {"answer": "5 customers", "steps": [], "result": None}
     monkeypatch.setattr(sql_agent, "answer", fake_answer)
     from connectors import postgres
@@ -164,6 +164,27 @@ def test_agent_sql_endpoint(client, monkeypatch):
     r = client.post("/agent/sql", headers=H, json={"question": "how many?", "dsn": "postgresql://u:p@db.example.com/x",
                                                    "metadata": [{"column_name": "id", "table": "t"}]})
     assert r.status_code == 200 and r.json()["answer"] == "5 customers" and "usage" in r.json()
+
+
+@pytest.mark.parametrize("dsn,schema_field,dialect,schema", [
+    ("postgresql://u@db.example.com/x", "public", "postgres", "public"),
+    ("mysql://u@db.example.com/shop", "public", "mysql", "shop"),     # default: database in the URL
+    ("mysql://u@db.example.com/shop", "crm", "mysql", "crm"),
+])
+def test_agent_sql_picks_engine_from_dsn(client, monkeypatch, dsn, schema_field, dialect, schema):
+    import sql_agent
+    from connectors import mysql, postgres
+    seen = {}
+
+    async def fake_answer(question, metadata, relationships, execute, llm, **kw):
+        seen.update(kw)
+        return {"answer": "ok", "steps": [], "result": None}
+    monkeypatch.setattr(sql_agent, "answer", fake_answer)
+    monkeypatch.setattr(postgres, "check_host", lambda dsn: None)
+    monkeypatch.setattr(mysql, "check_host", lambda dsn: None)
+    r = client.post("/agent/sql", headers=H, json={"question": "q", "dsn": dsn, "db_schema": schema_field,
+                                                   "metadata": [{"column_name": "id", "table": "t"}]})
+    assert r.status_code == 200 and seen == {"dialect": dialect, "schema": schema}
 
 
 def test_agent_sql_refuses_private_hosts(client, monkeypatch):

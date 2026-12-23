@@ -174,7 +174,7 @@ Full tables are in [`eval/README.md`](../eval/README.md).
 - Sign-in is optional, so guests still use a random per-browser workspace ID
   that works like a password for that workspace's catalogs; the MCP server
   only supports guest workspaces so far.
-- The SQL agent supports Postgres only.
+- The SQL agent runs on Postgres and MySQL; other engines would need their own dialect and dangerous-function list in the guard.
 - The catalog sees a sample of rows, so suggested dbt tests are limited to ID
   columns that were complete and unique in the sample.
 - The privacy report is triage, not legal advice.

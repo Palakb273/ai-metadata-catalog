@@ -324,18 +324,25 @@ async def agent_sql(request: Request, body: AgentQueryRequest):
         if saved is None:
             raise HTTPException(status_code=404, detail="Catalog not found")
         metadata, relationships = saved["metadata"], saved.get("relationships", [])
+    # The connection string decides the engine: SQL dialect, connector and schema pinning.
+    if body.dsn.startswith(("mysql://", "mariadb://")):
+        connector, dialect = mysql, "mysql"
+        schema = mysql.database_name(body.dsn, "" if body.db_schema == "public" else body.db_schema)
+    else:
+        connector, dialect, schema = postgres, "postgres", body.db_schema
     try:
-        postgres.check_host(body.dsn)
-    except postgres.ConnectorError as e:
+        connector.check_host(body.dsn)
+    except connector.ConnectorError as e:
         raise HTTPException(status_code=400, detail=str(e))
 
     async def execute(sql: str) -> dict:
-        # psycopg blocks; keep it off the event loop.
-        return await run_in_threadpool(postgres.run_query, body.dsn, sql, body.db_schema)
+        # Database drivers block; keep them off the event loop.
+        return await run_in_threadpool(connector.run_query, body.dsn, sql, schema)
 
     try:
         with usage.track() as u:
-            result = await sql_agent.answer(question, metadata, relationships, execute, agent_llm)
+            result = await sql_agent.answer(question, metadata, relationships, execute, agent_llm,
+                                            dialect=dialect, schema=schema)
         return {**result, "usage": u.as_dict()}
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
