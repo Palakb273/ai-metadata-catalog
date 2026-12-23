@@ -16,3 +16,4 @@ fastembed==0.4.2
 numpy<2.1
 psycopg[binary]==3.2.3
 PyYAML==6.0.2
+PyMySQL==1.1.1

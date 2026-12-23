@@ -25,7 +25,7 @@ import review
 import sql_agent
 import compliance
 import exports
-from connectors import postgres
+from connectors import postgres, mysql
 from fastapi.concurrency import run_in_threadpool
 from mongo_client import (add_review_example, get_catalog, get_user_history, mongo_enabled,
                           replace_catalog_column, save_catalog_entry)
@@ -172,6 +172,20 @@ async def connect_postgres(request: Request, body: PostgresConnectRequest):
         # psycopg is blocking; keep it off the event loop.
         return await run_in_threadpool(postgres.introspect, body.dsn, body.db_schema, body.tables, body.sample_rows)
     except postgres.ConnectorError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        raise server_error("Database connection", e)
+
+
+@app.post("/connect/mysql")
+async def connect_mysql(request: Request, body: PostgresConnectRequest):
+    """Same as /connect/postgres for MySQL/MariaDB. db_schema defaults to the DSN's database."""
+    user_id = get_user_id(request)
+    rate_limit(user_id, "connect")
+    schema = "" if body.db_schema == "public" else body.db_schema
+    try:
+        return await run_in_threadpool(mysql.introspect, body.dsn, schema, body.tables, body.sample_rows)
+    except mysql.ConnectorError as e:
         raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
         raise server_error("Database connection", e)

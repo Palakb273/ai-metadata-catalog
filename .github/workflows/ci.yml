@@ -11,7 +11,7 @@ jobs:
     defaults:
       run:
         working-directory: backend
-    # Disposable Postgres for the live connector tests (read-only, SSRF, redaction).
+    # Disposable databases for the live connector tests (read-only, SSRF, redaction).
     services:
       postgres:
         image: postgres:16-alpine
@@ -20,8 +20,17 @@ jobs:
         ports: ["5432:5432"]
         options: >-
           --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: ci-only-password
+          MYSQL_DATABASE: citest
+        ports: ["3306:3306"]
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1 -pci-only-password" --health-interval 5s --health-timeout 5s --health-retries 20
     env:
       TEST_PG_DSN: postgresql://postgres:ci-only-password@localhost:5432/postgres
+      TEST_MYSQL_DSN: mysql://root:ci-only-password@127.0.0.1:3306/citest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
