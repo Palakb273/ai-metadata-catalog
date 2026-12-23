@@ -192,12 +192,15 @@ Full tables are in [`eval/README.md`](../eval/README.md).
 
 ## Three-minute demo
 
-1. **Upload** a CSV with customers, payments and a `ref_no` column of card
-   numbers. Mention that only masked value shapes reach the model.
+1. **Open the "Retail and payments" sample** (or upload your own CSV). It
+   opens instantly because it was catalogued in advance; mention that only
+   masked value shapes reach the model.
 2. **Catalog:** filter to High. Show `ref_no` caught as Financial/High by the
    card-number detector despite its name.
-3. **Review:** open the queue, correct one column, and show the "model
-   originally said" note.
+3. **Review:** open the queue and correct `payments.ifsc_code` (the model says
+   Public/Low; the policy says Financial/Medium), then show the "model
+   originally said" note. The Aadhaar description says "14-digit" because the
+   model counted the spaces in `9999 9999 9999`: a real error to fix live.
 4. **Privacy report:** the linkage flag and the GDPR / DPDP guidance; download
    the Markdown.
 5. **Ask your database** (Postgres): ask for customer emails and show it

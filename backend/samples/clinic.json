@@ -1,0 +1,665 @@
+{
+ "name": "clinic",
+ "title": "Clinic and staff",
+ "summary": "Patient visits with diagnoses and health IDs, linked to staff records with salaries and bank accounts.",
+ "schema_name": "Sample: Clinic and staff",
+ "model": "openai/gpt-oss-120b",
+ "metadata": [
+  {
+   "column_name": "patient_visits.visit_id",
+   "table": "patient_visits",
+   "inferred_type": "Integer",
+   "sample_values": [
+    300,
+    301,
+    302,
+    303,
+    304
+   ],
+   "profile": {
+    "rows_profiled": 40,
+    "null_pct": 0.0,
+    "distinct_count": 40,
+    "unique_ratio": 1.0,
+    "min": 300.0,
+    "max": 339.0
+   },
+   "description": "A system‑generated surrogate key that uniquely identifies each patient visit record. It is an internal low‑sensitivity integer used for joins and indexing.",
+   "data_type_tag": "ID",
+   "sensitivity_tag": "Internal",
+   "sensitivity_level": "Low",
+   "classification_reasoning": "Unique integer surrogate key with 1:1 mapping, no personal or financial meaning.",
+   "verified": true,
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "classified_with": "large",
+   "guided_by_reviews": 0,
+   "escalation_reason": null,
+   "classified_by": "model"
+  },
+  {
+   "column_name": "patient_visits.patient_name",
+   "table": "patient_visits",
+   "inferred_type": "String",
+   "sample_values": [
+    "Meera Iyer",
+    "Neha Singh",
+    "Ananya Joshi",
+    "Meera Nair",
+    "Aditya Khan"
+   ],
+   "profile": {
+    "rows_profiled": 40,
+    "null_pct": 0.0,
+    "distinct_count": 37,
+    "unique_ratio": 0.93,
+    "avg_length": 10.6,
+    "max_length": 13,
+    "pattern_matches": {}
+   },
+   "description": "The full legal name of the patient (e.g., Aaaaa Aaaa). This is high‑sensitivity personally identifiable information (PII) and should be protected accordingly.",
+   "data_type_tag": "Text",
+   "sensitivity_tag": "PII",
+   "sensitivity_level": "High",
+   "classification_reasoning": "Column contains full personal names, direct identifier of individuals.",
+   "verified": true,
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "classified_with": "large",
+   "guided_by_reviews": 0,
+   "escalation_reason": null,
+   "classified_by": "model"
+  },
+  {
+   "column_name": "patient_visits.abha_id",
+   "table": "patient_visits",
+   "inferred_type": "String",
+   "sample_values": [
+    "32-7643-8007-9442",
+    "51-5064-1111-5272",
+    "83-1187-5285-6890",
+    "49-2923-5833-7021",
+    "63-9998-8714-9806"
+   ],
+   "profile": {
+    "rows_profiled": 40,
+    "null_pct": 0.0,
+    "distinct_count": 40,
+    "unique_ratio": 1.0,
+    "avg_length": 17.0,
+    "max_length": 17,
+    "pattern_matches": {
+     "phone": 1.0
+    }
+   },
+   "description": "The patient’s unique health identifier, formatted like a phone number (99‑9999‑9999‑9999). It is high‑sensitivity PII used to link records across health systems.",
+   "data_type_tag": "ID",
+   "sensitivity_tag": "PII",
+   "sensitivity_level": "High",
+   "classification_reasoning": "Pattern matches phone format and ABHA IDs are unique health identifiers; direct personal identifier.",
+   "verified": true,
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "classified_with": "large",
+   "guided_by_reviews": 0,
+   "escalation_reason": null,
+   "classified_by": "model+rule:phone"
+  },
+  {
+   "column_name": "patient_visits.blood_group",
+   "table": "patient_visits",
+   "inferred_type": "String",
+   "sample_values": [
+    "O-",
+    "AB+",
+    "B-",
+    "B-",
+    "B-"
+   ],
+   "profile": {
+    "rows_profiled": 40,
+    "null_pct": 0.0,
+    "distinct_count": 8,
+    "unique_ratio": 0.2,
+    "avg_length": 2.3,
+    "max_length": 3,
+    "pattern_matches": {}
+   },
+   "description": "The ABO/Rh blood group of the patient (e.g., O‑, AB+). This is high‑sensitivity health data and may be used for clinical decision‑making.",
+   "data_type_tag": "Categorical",
+   "sensitivity_tag": "Health",
+   "sensitivity_level": "High",
+   "classification_reasoning": "Contains blood group values (e.g., O-, AB+), which are personal health attributes.",
+   "verified": true,
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "classified_with": "large",
+   "guided_by_reviews": 0,
+   "escalation_reason": null,
+   "classified_by": "model"
+  },
+  {
+   "column_name": "patient_visits.diagnosis",
+   "table": "patient_visits",
+   "inferred_type": "String",
+   "sample_values": [
+    "Type 2 diabetes",
+    "Hypertension",
+    "Type 2 diabetes",
+    "Hypertension",
+    "Hypertension"
+   ],
+   "profile": {
+    "rows_profiled": 40,
+    "null_pct": 0.0,
+    "distinct_count": 5,
+    "unique_ratio": 0.12,
+    "avg_length": 10.7,
+    "max_length": 15,
+    "pattern_matches": {}
+   },
+   "description": "The clinical diagnosis recorded for the visit (e.g., Type 2 diabetes). This is high‑sensitivity health information describing the patient’s condition.",
+   "data_type_tag": "Text",
+   "sensitivity_tag": "Health",
+   "sensitivity_level": "High",
+   "classification_reasoning": "Lists medical diagnoses (e.g., Type 2 diabetes), which are personal health information.",
+   "verified": true,
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "classified_with": "large",
+   "guided_by_reviews": 0,
+   "escalation_reason": null,
+   "classified_by": "model"
+  },
+  {
+   "column_name": "patient_visits.prescribed_medicine",
+   "table": "patient_visits",
+   "inferred_type": "String",
+   "sample_values": [
+    "Paracetamol 650mg",
+    "Paracetamol 650mg",
+    "Metformin 500mg",
+    "Amlodipine 5mg",
+    "Metformin 500mg"
+   ],
+   "profile": {
+    "rows_profiled": 40,
+    "null_pct": 0.0,
+    "distinct_count": 4,
+    "unique_ratio": 0.1,
+    "avg_length": 15.4,
+    "max_length": 18,
+    "pattern_matches": {}
+   },
+   "description": "The medication and dosage prescribed during the visit (e.g., Metformin 500mg). This high‑sensitivity health column captures treatment details.",
+   "data_type_tag": "Text",
+   "sensitivity_tag": "Health",
+   "sensitivity_level": "High",
+   "classification_reasoning": "Contains medication names and dosages, constituting personal health data.",
+   "verified": true,
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "classified_with": "large",
+   "guided_by_reviews": 0,
+   "escalation_reason": null,
+   "classified_by": "model"
+  },
+  {
+   "column_name": "patient_visits.visit_date",
+   "table": "patient_visits",
+   "inferred_type": "DateTime",
+   "sample_values": [
+    "2024-11-16",
+    "2025-02-10",
+    "2024-04-21",
+    "2024-05-04",
+    "2024-06-22"
+   ],
+   "profile": {
+    "rows_profiled": 40,
+    "null_pct": 0.0,
+    "distinct_count": 40,
+    "unique_ratio": 1.0,
+    "avg_length": 10.0,
+    "max_length": 10,
+    "pattern_matches": {}
+   },
+   "description": "The calendar date of the medical encounter, stored in ISO‑8601 format (YYYY‑MM‑DD). It is high‑sensitivity health data that reveals the timing of care.",
+   "data_type_tag": "DateTime",
+   "sensitivity_tag": "Health",
+   "sensitivity_level": "High",
+   "classification_reasoning": "Date of a medical visit; combined with patient info it reveals health timeline, thus sensitive health data.",
+   "verified": true,
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "classified_with": "large",
+   "guided_by_reviews": 0,
+   "escalation_reason": null,
+   "classified_by": "model"
+  },
+  {
+   "column_name": "patient_visits.doctor_id",
+   "table": "patient_visits",
+   "inferred_type": "String",
+   "sample_values": [
+    "DR197",
+    "DR373",
+    "DR414",
+    "DR256",
+    "DR557"
+   ],
+   "profile": {
+    "rows_profiled": 40,
+    "null_pct": 0.0,
+    "distinct_count": 40,
+    "unique_ratio": 1.0,
+    "avg_length": 5.0,
+    "max_length": 5,
+    "pattern_matches": {}
+   },
+   "description": "An internal identifier for the attending physician (e.g., AA999). This low‑sensitivity internal ID is used for staffing and reporting.",
+   "data_type_tag": "ID",
+   "sensitivity_tag": "Internal",
+   "sensitivity_level": "Low",
+   "classification_reasoning": "Unique identifier for doctors, internal reference key, not a personal identifier of patients.",
+   "verified": true,
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "classified_with": "large",
+   "guided_by_reviews": 0,
+   "escalation_reason": null,
+   "classified_by": "model"
+  },
+  {
+   "column_name": "patient_visits.consultation_fee",
+   "table": "patient_visits",
+   "inferred_type": "Float",
+   "sample_values": [
+    614.0,
+    1922.0,
+    572.0,
+    1073.0,
+    1198.0
+   ],
+   "profile": {
+    "rows_profiled": 40,
+    "null_pct": 0.0,
+    "distinct_count": 40,
+    "unique_ratio": 1.0,
+    "min": 357.0,
+    "max": 1939.0
+   },
+   "description": "The monetary amount charged for the consultation, expressed in the local currency (e.g., 614.0). This medium‑sensitivity financial field reflects billing information.",
+   "data_type_tag": "Numeric",
+   "sensitivity_tag": "Financial",
+   "sensitivity_level": "Medium",
+   "classification_reasoning": "Monetary amount charged for consultation; financial transaction data.",
+   "verified": true,
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "classified_with": "large",
+   "guided_by_reviews": 0,
+   "escalation_reason": null,
+   "classified_by": "model"
+  },
+  {
+   "column_name": "employees.emp_code",
+   "table": "employees",
+   "inferred_type": "String",
+   "sample_values": [
+    "EMP58623",
+    "EMP13396",
+    "EMP90199",
+    "EMP21506",
+    "EMP32818"
+   ],
+   "profile": {
+    "rows_profiled": 40,
+    "null_pct": 0.0,
+    "distinct_count": 40,
+    "unique_ratio": 1.0,
+    "avg_length": 8.0,
+    "max_length": 8,
+    "pattern_matches": {}
+   },
+   "description": "Unique internal employee identifier used as a surrogate key. Formatted as three letters followed by five digits (e.g., AAA99999) and classified as low‑sensitivity internal data.",
+   "data_type_tag": "ID",
+   "sensitivity_tag": "Internal",
+   "sensitivity_level": "Low",
+   "classification_reasoning": "Pattern AAA99999 is a unique employee code, serves as an internal surrogate key, not personally identifying.",
+   "verified": true,
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "classified_with": "large",
+   "guided_by_reviews": 0,
+   "escalation_reason": null,
+   "classified_by": "model"
+  },
+  {
+   "column_name": "employees.employee_name",
+   "table": "employees",
+   "inferred_type": "String",
+   "sample_values": [
+    "Rohan Singh",
+    "Sahil Gupta",
+    "Ananya Patel",
+    "Meera Khan",
+    "Rohan Nair"
+   ],
+   "profile": {
+    "rows_profiled": 40,
+    "null_pct": 0.0,
+    "distinct_count": 33,
+    "unique_ratio": 0.82,
+    "avg_length": 10.4,
+    "max_length": 12,
+    "pattern_matches": {}
+   },
+   "description": "Full legal name of the employee. This is high‑sensitivity personally identifiable information (PII) and should be handled accordingly.",
+   "data_type_tag": "Text",
+   "sensitivity_tag": "PII",
+   "sensitivity_level": "High",
+   "classification_reasoning": "Column contains personal names, direct identifier of individuals.",
+   "verified": true,
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "classified_with": "large",
+   "guided_by_reviews": 0,
+   "escalation_reason": null,
+   "classified_by": "model"
+  },
+  {
+   "column_name": "employees.work_email",
+   "table": "employees",
+   "inferred_type": "String",
+   "sample_values": [
+    "arjun.joshi@acme.co.in",
+    "karan.nair@acme.co.in",
+    "karan.iyer@acme.co.in",
+    "meera.khan@acme.co.in",
+    "vikram.mehta@acme.co.in"
+   ],
+   "profile": {
+    "rows_profiled": 40,
+    "null_pct": 0.0,
+    "distinct_count": 36,
+    "unique_ratio": 0.9,
+    "avg_length": 21.5,
+    "max_length": 24,
+    "pattern_matches": {
+     "email": 1.0
+    }
+   },
+   "description": "Corporate email address of the employee, which uniquely identifies the individual. Treated as high‑sensitivity PII and follows standard email format (e.g., aaaaa.aaaa@acme.co.in).",
+   "data_type_tag": "Text",
+   "sensitivity_tag": "PII",
+   "sensitivity_level": "High",
+   "classification_reasoning": "Values match email pattern; work email uniquely identifies a person.",
+   "verified": true,
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "classified_with": "large",
+   "guided_by_reviews": 0,
+   "escalation_reason": null,
+   "classified_by": "model+rule:email"
+  },
+  {
+   "column_name": "employees.department",
+   "table": "employees",
+   "inferred_type": "String",
+   "sample_values": [
+    "Engineering",
+    "Finance",
+    "Sales",
+    "Sales",
+    "Engineering"
+   ],
+   "profile": {
+    "rows_profiled": 40,
+    "null_pct": 0.0,
+    "distinct_count": 5,
+    "unique_ratio": 0.12,
+    "avg_length": 6.2,
+    "max_length": 11,
+    "pattern_matches": {}
+   },
+   "description": "Business unit or department to which the employee belongs (e.g., Engineering, Finance). Categorised as low‑sensitivity internal data.",
+   "data_type_tag": "Categorical",
+   "sensitivity_tag": "Internal",
+   "sensitivity_level": "Low",
+   "classification_reasoning": "Business department names, internal classification, no personal data.",
+   "verified": true,
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "classified_with": "large",
+   "guided_by_reviews": 0,
+   "escalation_reason": null,
+   "classified_by": "model"
+  },
+  {
+   "column_name": "employees.designation",
+   "table": "employees",
+   "inferred_type": "String",
+   "sample_values": [
+    "Manager",
+    "Analyst",
+    "Engineer",
+    "Manager",
+    "Engineer"
+   ],
+   "profile": {
+    "rows_profiled": 40,
+    "null_pct": 0.0,
+    "distinct_count": 4,
+    "unique_ratio": 0.1,
+    "avg_length": 6.2,
+    "max_length": 8,
+    "pattern_matches": {}
+   },
+   "description": "Job title or role of the employee within the organization (e.g., Manager, Analyst). Classified as low‑sensitivity internal categorical data.",
+   "data_type_tag": "Categorical",
+   "sensitivity_tag": "Internal",
+   "sensitivity_level": "Low",
+   "classification_reasoning": "Job titles are internal business attributes, not personal identifiers.",
+   "verified": true,
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "classified_with": "large",
+   "guided_by_reviews": 0,
+   "escalation_reason": null,
+   "classified_by": "model"
+  },
+  {
+   "column_name": "employees.annual_ctc",
+   "table": "employees",
+   "inferred_type": "Float",
+   "sample_values": [
+    1772726.0,
+    1268574.0,
+    3455457.0,
+    3597927.0,
+    1175924.0
+   ],
+   "profile": {
+    "rows_profiled": 40,
+    "null_pct": 0.0,
+    "distinct_count": 40,
+    "unique_ratio": 1.0,
+    "min": 334289.0,
+    "max": 3678950.0
+   },
+   "description": "Annual Cost‑to‑Company (salary) for the employee, expressed in the local currency. This financial figure is high‑sensitivity.",
+   "data_type_tag": "Numeric",
+   "sensitivity_tag": "Financial",
+   "sensitivity_level": "High",
+   "classification_reasoning": "Annual cost to company (salary) is personal financial information.",
+   "verified": true,
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "classified_with": "large",
+   "guided_by_reviews": 0,
+   "escalation_reason": null,
+   "classified_by": "model"
+  },
+  {
+   "column_name": "employees.bank_account_no",
+   "table": "employees",
+   "inferred_type": "Integer",
+   "sample_values": [
+    407732520156,
+    874212049318,
+    290920069592,
+    275455264013,
+    127891611849
+   ],
+   "profile": {
+    "rows_profiled": 40,
+    "null_pct": 0.0,
+    "distinct_count": 40,
+    "unique_ratio": 1.0,
+    "min": 123611025550.0,
+    "max": 994039102396.0
+   },
+   "description": "Employee's bank account number used for payroll deposits. Stored as a numeric identifier (typically 12‑digit) and considered high‑sensitivity financial data.",
+   "data_type_tag": "ID",
+   "sensitivity_tag": "Financial",
+   "sensitivity_level": "High",
+   "classification_reasoning": "Bank account numbers are financial identifiers that can move money.",
+   "verified": true,
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "classified_with": "large",
+   "guided_by_reviews": 0,
+   "escalation_reason": null,
+   "classified_by": "model"
+  },
+  {
+   "column_name": "employees.date_of_joining",
+   "table": "employees",
+   "inferred_type": "DateTime",
+   "sample_values": [
+    "2023-09-13",
+    "2024-04-01",
+    "2024-12-31",
+    "2024-12-29",
+    "2024-01-05"
+   ],
+   "profile": {
+    "rows_profiled": 40,
+    "null_pct": 0.0,
+    "distinct_count": 40,
+    "unique_ratio": 1.0,
+    "avg_length": 10.0,
+    "max_length": 10,
+    "pattern_matches": {}
+   },
+   "description": "Date the employee started employment, recorded in ISO format YYYY‑MM‑DD. Classified as low‑sensitivity internal timestamp.",
+   "data_type_tag": "DateTime",
+   "sensitivity_tag": "Internal",
+   "sensitivity_level": "Low",
+   "classification_reasoning": "Business timestamp of hiring; internal HR data, not directly identifying alone.",
+   "verified": true,
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "classified_with": "large",
+   "guided_by_reviews": 0,
+   "escalation_reason": null,
+   "classified_by": "model"
+  },
+  {
+   "column_name": "employees.manager_emp_code",
+   "table": "employees",
+   "inferred_type": "String",
+   "sample_values": [
+    "EMP24869",
+    "EMP38124",
+    "EMP68341",
+    "EMP93584",
+    "EMP82616"
+   ],
+   "profile": {
+    "rows_profiled": 40,
+    "null_pct": 0.0,
+    "distinct_count": 40,
+    "unique_ratio": 1.0,
+    "avg_length": 8.0,
+    "max_length": 8,
+    "pattern_matches": {}
+   },
+   "description": "Employee code of the individual's manager, serving as a foreign key to the emp_code column. Formatted like the employee code (AAA99999) and treated as low‑sensitivity internal data.",
+   "data_type_tag": "ID",
+   "sensitivity_tag": "Internal",
+   "sensitivity_level": "Low",
+   "classification_reasoning": "References another internal employee code; serves as a foreign key, not personal.",
+   "verified": true,
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "classified_with": "large",
+   "guided_by_reviews": 0,
+   "escalation_reason": null,
+   "classified_by": "model"
+  }
+ ],
+ "relationships": [
+  {
+   "from_table": "patient_visits",
+   "from_column": "doctor_id",
+   "to_table": "employees",
+   "to_column": "emp_code"
+  }
+ ]
+}
