@@ -18,3 +18,4 @@ psycopg[binary]==3.2.3
 PyYAML==6.0.2
 PyMySQL==1.1.1
 cryptography==51.0.1  # MySQL 8 default auth (caching_sha2_password)
+PyJWT[crypto]==2.15.1
