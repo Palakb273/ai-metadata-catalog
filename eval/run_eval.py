@@ -33,6 +33,9 @@ def parse_args():
     p.add_argument("--routing", choices=["escalate", "off"], default="off",
                    help="escalate: small model first, large model for uncertain columns; off: large model only")
     p.add_argument("--tables", nargs="*", help="only these tables")
+    p.add_argument("--corrections", default=None, metavar="RESULT_NAME",
+                   help="simulate stewards: every golden-set error in results/RESULT_NAME.json becomes a "
+                        "stored review correction, used as few-shot examples (run with --set holdout)")
     p.add_argument("--set", choices=["golden", "holdout"], default="golden",
                    help="holdout = tables never used to tune prompts")
     return p.parse_args()
@@ -66,12 +69,32 @@ async def main():
     tables = args.tables or sorted({l["table"] for l in labels})
     labels = [l for l in labels if l["table"] in tables]
 
+    user_id = None
+    if args.corrections:
+        # Golden-set errors, corrected to their labels, as if a steward had fixed them in the review UI.
+        import review
+        errors = json.load(open(EVAL / "results" / f"{args.corrections}.json", encoding="utf-8"))["errors"]
+        gold = {(l["table"], l["column"]): l for l in
+                (json.loads(x) for x in open(EVAL / "golden" / "labels.jsonl", encoding="utf-8"))}
+        examples = []
+        for e in errors:
+            table, column = e["column"].split(".", 1)
+            col = next(c for c in parse_csv((EVAL / "golden" / f"{table}.csv").read_bytes(), f"{table}.csv")["columns"]
+                       if c["column_name"] == column)
+            label = gold[(table, column)]
+            col.update(table=table, data_type_tag=label["data_type_tag"],
+                       sensitivity_tag=label["sensitivity_tags"][0], sensitivity_level=label["sensitivity_level"])
+            examples.append(review.make_example("eval", col))
+        agent.get_review_examples = lambda _uid: examples
+        user_id = "eval"
+        print(f"  using {len(examples)} stored corrections from {args.corrections}")
+
     predictions, started = {}, time.perf_counter()
     with usage.track() as u:
         for table in tables:
             parsed = parse_csv((data / f"{table}.csv").read_bytes(), f"{table}.csv")
             t0 = time.perf_counter()
-            meta = await agent.generate_column_metadata(parsed["columns"])
+            meta = await agent.generate_column_metadata(parsed["columns"], user_id)
             if any("per day" in (m.get("generation_error") or "") for m in meta):
                 sys.exit("Daily provider quota exhausted; nothing saved. Re-run after the quota resets.")
             for m in meta:
@@ -80,7 +103,9 @@ async def main():
 
     result = score(labels, predictions)
     result["config"] = {"name": args.name, "model": agent.MODEL, "rules": args.rules, "samples": args.samples,
-                        "routing": args.routing, "small_model": agent.SMALL_MODEL, "set": args.set, "tables": tables}
+                        "routing": args.routing, "small_model": agent.SMALL_MODEL, "set": args.set, "tables": tables,
+                        "corrections": args.corrections,
+                        "columns_with_examples": sum(1 for m in predictions.values() if m.get("guided_by_reviews"))}
     result["usage"] = u.as_dict()
     keep = ("data_type_tag", "sensitivity_tag", "sensitivity_level", "classified_by", "chain", "verified",
             "classified_with", "escalation_reason")
