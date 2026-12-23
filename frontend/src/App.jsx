@@ -4,7 +4,7 @@ import Catalog from './pages/Catalog'
 import History from './pages/History'
 import AuthButton from './components/AuthButton'
 
-/* Guests are identified by a random workspace ID in localStorage; signing in (optional) uses Supabase Auth. */
+/* Guests are identified by a random workspace ID in localStorage; signing in (optional) uses Google. */
 
 function Navbar() {
   const linkClasses = ({ isActive }) =>

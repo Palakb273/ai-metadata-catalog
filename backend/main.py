@@ -54,7 +54,7 @@ app.add_middleware(
 
 # ── User ID Extraction ────────────────────────────────────────────────────────
 
-get_user_id = auth.get_user_id  # signed-in (Supabase JWT) or guest workspace ID
+get_user_id = auth.get_user_id  # signed-in (Google ID token) or guest workspace ID
 
 
 # ── Request / Response Models ──────────────────────────────────────────────────

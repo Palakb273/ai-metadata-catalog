@@ -1,6 +1,6 @@
 import axios from 'axios'
 import { getUserId } from './userId'
-import { accessToken } from './supabase'
+import { idToken } from './googleAuth'
 
 // Local dev: set VITE_API_URL=http://localhost:8000 in frontend/.env.local
 const API_BASE = import.meta.env.VITE_API_URL || "https://ai-metadata-catalog.onrender.com"
@@ -12,9 +12,9 @@ const api = axios.create({
   },
 })
 
-// Signed in: send the Supabase access token. Guest: send the browser's workspace ID.
-api.interceptors.request.use(async (config) => {
-  const token = await accessToken()
+// Signed in: send the Google ID token. Guest: send the browser's workspace ID.
+api.interceptors.request.use((config) => {
+  const token = idToken()
   if (token) config.headers.Authorization = `Bearer ${token}`
   else config.headers['X-User-Id'] = getUserId()
   return config

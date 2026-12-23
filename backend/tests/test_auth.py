@@ -1,10 +1,10 @@
-"""Supabase sign-in: token verification, guest isolation, claiming a guest workspace."""
+"""Google sign-in: token verification, guest isolation, claiming a guest workspace."""
 import time
 
 import jwt
 import mongomock
 import pytest
-from cryptography.hazmat.primitives.asymmetric import ec
+from cryptography.hazmat.primitives.asymmetric import ec, rsa
 from fastapi.testclient import TestClient
 
 import auth
@@ -12,15 +12,16 @@ import main
 import mongo_client
 import security
 
-URL = "https://testproj.supabase.co"
-KEY = ec.generate_private_key(ec.SECP256R1())
-OTHER_KEY = ec.generate_private_key(ec.SECP256R1())
-SUB = "6a1f0c2e-0000-4000-8000-000000000001"
+CLIENT = "1234-test.apps.googleusercontent.com"
+KEY = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+OTHER_KEY = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+SUB = "109876543210987654321"
 
 
-def token(key=KEY, alg="ES256", **over):
-    claims = {"sub": SUB, "aud": "authenticated", "iss": f"{URL}/auth/v1", "exp": int(time.time()) + 600,
-              "email": "user@example.com", **over}
+def token(key=KEY, alg="RS256", **over):
+    now = int(time.time())
+    claims = {"sub": SUB, "aud": CLIENT, "iss": "https://accounts.google.com", "iat": now, "exp": now + 600,
+              "email": "user@example.com", "email_verified": True, **over}
     return jwt.encode(claims, key, algorithm=alg)
 
 
@@ -31,9 +32,9 @@ class FakeJWKS:
 
 @pytest.fixture(autouse=True)
 def configured(monkeypatch):
-    monkeypatch.setenv("SUPABASE_URL", URL)
+    monkeypatch.setenv("GOOGLE_CLIENT_ID", CLIENT)
     monkeypatch.delenv("ALLOW_GUESTS", raising=False)
-    monkeypatch.setattr(auth, "_jwks_client", lambda url: FakeJWKS())
+    monkeypatch.setattr(auth, "_jwks_client", lambda: FakeJWKS())
     security._hits.clear()
 
 
@@ -47,16 +48,21 @@ def bearer(t):
 
 def test_valid_token_signs_in():
     r = me(bearer(token()))
-    assert r.status_code == 200 and r.json() == {"user_id": f"auth:{SUB}", "signed_in": True}
+    assert r.status_code == 200 and r.json() == {"user_id": f"google:{SUB}", "signed_in": True}
+
+
+def test_both_google_issuer_spellings_are_accepted():
+    assert me(bearer(token(iss="accounts.google.com"))).status_code == 200
 
 
 @pytest.mark.parametrize("bad", [
     lambda: token(exp=int(time.time()) - 10),          # expired
-    lambda: token(aud="anon"),                          # wrong audience
-    lambda: token(iss="https://evil.supabase.co/auth/v1"),  # another project
+    lambda: token(aud="another-app.apps.googleusercontent.com"),  # issued for another app
+    lambda: token(iss="https://evil.example.com"),       # not Google
     lambda: token(key=OTHER_KEY),                       # forged signature
-    lambda: jwt.encode({"sub": SUB, "aud": "authenticated", "iss": f"{URL}/auth/v1",
-                        "exp": int(time.time()) + 600}, "secret", algorithm="HS256"),  # alg switch
+    lambda: jwt.encode({"sub": SUB, "aud": CLIENT, "iss": "https://accounts.google.com",
+                        "iat": int(time.time()), "exp": int(time.time()) + 600}, "secret", algorithm="HS256"),  # alg switch
+    lambda: token(key=ec.generate_private_key(ec.SECP256R1()), alg="ES256"),  # alg Google doesn't use
     lambda: "not-a-jwt",
 ])
 def test_bad_tokens_are_rejected(bad):
@@ -64,7 +70,7 @@ def test_bad_tokens_are_rejected(bad):
 
 
 def test_guest_header_cannot_claim_an_account_id():
-    assert me({"X-User-Id": f"auth:{SUB}"}).status_code == 400
+    assert me({"X-User-Id": f"google:{SUB}"}).status_code == 400
 
 
 def test_guests_can_be_turned_off(monkeypatch):
@@ -73,8 +79,8 @@ def test_guests_can_be_turned_off(monkeypatch):
     assert me(bearer(token())).status_code == 200
 
 
-def test_sign_in_disabled_without_supabase_url(monkeypatch):
-    monkeypatch.setenv("SUPABASE_URL", "")
+def test_sign_in_disabled_without_client_id(monkeypatch):
+    monkeypatch.setenv("GOOGLE_CLIENT_ID", "")
     assert me(bearer(token())).status_code == 401
     assert me({"X-User-Id": "guest-0000-0001"}).json()["signed_in"] is False
 
@@ -107,4 +113,4 @@ def test_claim_needs_sign_in_and_a_valid_guest_id(db):
     assert c.post("/auth/claim", headers={"X-User-Id": "guest-0000-0002"},
                   json={"guest_id": "guest-0000-0001"}).status_code == 401
     assert c.post("/auth/claim", headers=bearer(token()),
-                  json={"guest_id": "auth:someone-else"}).status_code == 400
+                  json={"guest_id": "google:someone-else"}).status_code == 400

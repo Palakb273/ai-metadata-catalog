@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { fetchHistory } from '../lib/api'
-import { accessToken } from '../lib/supabase'
+import { currentUser } from '../lib/googleAuth'
 import Spinner from '../components/Spinner'
 import { getUserId } from '../lib/userId'
 
@@ -9,7 +9,7 @@ export default function History() {
   const [entries, setEntries] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
-  const [signedIn, setSignedIn] = useState(false)
+  const [signedIn, setSignedIn] = useState(() => !!currentUser())
   const navigate = useNavigate()
 
   const loadHistory = async () => {
@@ -32,7 +32,6 @@ export default function History() {
       .then((data) => active && setEntries(data.entries || []))
       .catch((err) => active && setError(err.message))
       .finally(() => active && setLoading(false))
-    accessToken().then((t) => active && setSignedIn(!!t))
     // Sign-in, sign-out or a claimed guest workspace changes what this list should show.
     const onAuth = (e) => {
       setSignedIn(e.detail.signedIn)
