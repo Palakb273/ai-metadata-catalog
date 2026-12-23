@@ -16,6 +16,7 @@ Upload a CSV or SQL schema, or connect a live Postgres or MySQL database, and ge
 | **Generate** | A multi-step LLM chain (below) produces data-type tag, sensitivity tag and level, the reasoning behind them, and a description. |
 | **Verify** | A reviewer step checks every description against the evidence; rejected ones are rewritten with the reviewer's feedback. Columns that still fail are flagged "needs human review", never silently defaulted. |
 | **Chat (RAG)** | Column metadata is embedded and searched by meaning; answers cite the retrieved columns. Follow-up questions are rewritten into standalone queries using the conversation. |
+| **Samples** | "Open a sample catalog" on the upload page loads one of two synthetic multi-table datasets (retail and payments; clinic and staff), catalogued in advance by the same pipeline (`scripts/build_samples.py`). It opens instantly, costs no LLM quota, and is copied into the visitor's own history so review, the privacy report, exports and chat all work on it. |
 | **Connect** | Point it at a live PostgreSQL or MySQL/MariaDB database: it reads structure, foreign keys and column comments from the system catalog and samples up to 200 rows per table, inside a read-only transaction with a statement timeout. The connection string is used once and never stored; private and internal hosts are refused (SSRF protection) and passwords are redacted from errors. |
 | **Ask the database** | A tool-calling agent answers questions about a connected Postgres database by writing SQL. Every query passes a guard before it runs: one read-only `SELECT`, catalog tables only, no system functions, a capped `LIMIT`, and High-sensitivity columns can only be counted (not selected, filtered or joined on). Rejections go back to the model with the reason so it rewrites the query; the UI shows each step. |
 | **Privacy report** | A DPDP Act 2023 / GDPR exposure report: which columns hold government IDs, special-category, financial or contact data, the evidence for each, what each law says, recommended controls, and flags for identifier + sensitive data in one table, possible children's data, and unreviewed High columns. Rule-based, so it is repeatable and free; downloadable as Markdown. |
@@ -204,6 +205,8 @@ All endpoints except `/` require an `X-User-Id` header.
 | `/agent/sql` | POST | Ask the SQL agent a question about a connected database |
 | `/catalogs/{id}/compliance` | GET | Privacy exposure report for a saved catalog (`?format=md` for Markdown) |
 | `/catalogs/{id}` | GET | One saved catalog with columns and relationships |
+| `/samples` | GET | List the bundled sample catalogs |
+| `/samples/{name}/load` | POST | Copy a sample into the user's history and return it |
 | `/compliance` | POST | Same report for an unsaved catalog |
 | `/catalogs/{id}/export/{dbt\|openmetadata}` | GET | Export a saved catalog (`?service=&database=&schema=` set the OpenMetadata names) |
 | `/export/{dbt\|openmetadata}` | POST | Same export for an unsaved catalog |
@@ -237,6 +240,8 @@ backend/
   connectors/mysql.py     Read-only live MySQL/MariaDB introspection and sampling
   sqlguard.py          Structural checks on model-written SQL (sqlglot)
   exports.py           dbt schema.yml and OpenMetadata exports
+  samples/             Precomputed sample catalogs (synthetic data)
+  scripts/build_samples.py  Rebuild them with the eval key
   compliance.py        DPDP/GDPR exposure report (rules, no LLM)
   sql_agent.py         Tool-calling loop: run_sql, guard feedback, step trace
   tests/               pytest suite with fake LLM and embedder

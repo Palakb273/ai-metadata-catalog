@@ -1,0 +1,1248 @@
+{
+ "name": "retail",
+ "title": "Retail and payments",
+ "summary": "Customers, KYC documents, payments and support tickets: PII, government IDs and card numbers hidden in a ref_no column.",
+ "schema_name": "Sample: Retail and payments",
+ "model": "openai/gpt-oss-120b",
+ "metadata": [
+  {
+   "column_name": "customers.customer_id",
+   "table": "customers",
+   "inferred_type": "Integer",
+   "sample_values": [
+    1000,
+    1001,
+    1002,
+    1003,
+    1004
+   ],
+   "profile": {
+    "rows_profiled": 40,
+    "null_pct": 0.0,
+    "distinct_count": 40,
+    "unique_ratio": 1.0,
+    "min": 1000.0,
+    "max": 1039.0
+   },
+   "description": "A system‑generated integer surrogate key that uniquely identifies each customer record. Used internally for joins and look‑ups; classified as low‑sensitivity internal data.",
+   "data_type_tag": "ID",
+   "sensitivity_tag": "Internal",
+   "sensitivity_level": "Low",
+   "classification_reasoning": "Unique integer surrogate key with 100% uniqueness; serves as internal identifier, not personal.",
+   "verified": true,
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "classified_with": "large",
+   "guided_by_reviews": 0,
+   "escalation_reason": null,
+   "classified_by": "model"
+  },
+  {
+   "column_name": "customers.full_name",
+   "table": "customers",
+   "inferred_type": "String",
+   "sample_values": [
+    "Meera Mehta",
+    "Arjun Iyer",
+    "Neha Patel",
+    "Ananya Sharma",
+    "Meera Iyer"
+   ],
+   "profile": {
+    "rows_profiled": 40,
+    "null_pct": 0.0,
+    "distinct_count": 38,
+    "unique_ratio": 0.95,
+    "avg_length": 10.7,
+    "max_length": 13,
+    "pattern_matches": {}
+   },
+   "description": "The customer's full legal name (e.g., Aaaaa Aaaaa). This is high‑sensitivity PII and should be handled according to privacy policies.",
+   "data_type_tag": "Text",
+   "sensitivity_tag": "PII",
+   "sensitivity_level": "High",
+   "classification_reasoning": "Column name and sample values are personal names; direct identifier of a person.",
+   "verified": true,
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "classified_with": "large",
+   "guided_by_reviews": 0,
+   "escalation_reason": null,
+   "classified_by": "model"
+  },
+  {
+   "column_name": "customers.email",
+   "table": "customers",
+   "inferred_type": "String",
+   "sample_values": [
+    "riya.patel36@yahoo.in",
+    "vikram.nair78@gmail.com",
+    "priya.khan36@yahoo.in",
+    "sahil.singh69@gmail.com",
+    "ananya.mehta30@gmail.com"
+   ],
+   "profile": {
+    "rows_profiled": 40,
+    "null_pct": 0.0,
+    "distinct_count": 40,
+    "unique_ratio": 1.0,
+    "avg_length": 23.4,
+    "max_length": 29,
+    "pattern_matches": {
+     "email": 1.0
+    }
+   },
+   "description": "The customer's email address (e.g., aaaa.aaaaa99@domain.com). It uniquely identifies the individual and is high‑sensitivity PII.",
+   "data_type_tag": "Text",
+   "sensitivity_tag": "PII",
+   "sensitivity_level": "High",
+   "classification_reasoning": "Pattern matches email (100%); email addresses uniquely identify individuals.",
+   "verified": true,
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "classified_with": "large",
+   "guided_by_reviews": 0,
+   "escalation_reason": null,
+   "classified_by": "model+rule:email"
+  },
+  {
+   "column_name": "customers.mobile",
+   "table": "customers",
+   "inferred_type": "String",
+   "sample_values": [
+    "+91 77314 28289",
+    "+91 88390 36062",
+    "+91 77055 54118",
+    "+91 82403 20328",
+    "+91 82455 46434"
+   ],
+   "profile": {
+    "rows_profiled": 40,
+    "null_pct": 0.0,
+    "distinct_count": 40,
+    "unique_ratio": 1.0,
+    "avg_length": 15.0,
+    "max_length": 15,
+    "pattern_matches": {
+     "phone": 1.0
+    }
+   },
+   "description": "The customer's mobile phone number in international format (e.g., +99 99999 99999). High‑sensitivity PII; treat as confidential contact data.",
+   "data_type_tag": "Text",
+   "sensitivity_tag": "PII",
+   "sensitivity_level": "High",
+   "classification_reasoning": "Pattern matches phone number (100%); phone numbers are direct personal identifiers.",
+   "verified": true,
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "classified_with": "large",
+   "guided_by_reviews": 0,
+   "escalation_reason": null,
+   "classified_by": "model+rule:phone"
+  },
+  {
+   "column_name": "customers.date_of_birth",
+   "table": "customers",
+   "inferred_type": "DateTime",
+   "sample_values": [
+    "1993-01-13",
+    "1992-02-13",
+    "1964-08-01",
+    "1984-10-05",
+    "1980-05-03"
+   ],
+   "profile": {
+    "rows_profiled": 40,
+    "null_pct": 0.0,
+    "distinct_count": 40,
+    "unique_ratio": 1.0,
+    "avg_length": 10.0,
+    "max_length": 10,
+    "pattern_matches": {}
+   },
+   "description": "The customer's birth date stored as YYYY‑MM‑DD. High‑sensitivity PII; often used for age verification and demographic analysis.",
+   "data_type_tag": "DateTime",
+   "sensitivity_tag": "PII",
+   "sensitivity_level": "High",
+   "classification_reasoning": "Column name and date values represent birth dates, a classic high‑risk personal identifier.",
+   "verified": true,
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "classified_with": "large",
+   "guided_by_reviews": 0,
+   "escalation_reason": null,
+   "classified_by": "model"
+  },
+  {
+   "column_name": "customers.gender",
+   "table": "customers",
+   "inferred_type": "String",
+   "sample_values": [
+    "F",
+    "Other",
+    "F",
+    "M",
+    "Other"
+   ],
+   "profile": {
+    "rows_profiled": 40,
+    "null_pct": 0.0,
+    "distinct_count": 3,
+    "unique_ratio": 0.07,
+    "avg_length": 2.5,
+    "max_length": 5,
+    "pattern_matches": {}
+   },
+   "description": "Self‑reported gender category (e.g., M, F, Other). Medium‑sensitivity PII; useful for demographic segmentation.",
+   "data_type_tag": "Categorical",
+   "sensitivity_tag": "PII",
+   "sensitivity_level": "Medium",
+   "classification_reasoning": "Gender is a personal attribute; listed as PII with medium sensitivity because it identifies a person mainly in combination with other data.",
+   "verified": true,
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "classified_with": "large",
+   "guided_by_reviews": 0,
+   "escalation_reason": null,
+   "classified_by": "model"
+  },
+  {
+   "column_name": "customers.city",
+   "table": "customers",
+   "inferred_type": "String",
+   "sample_values": [
+    "Delhi",
+    "Hyderabad",
+    "Hyderabad",
+    "Kolkata",
+    "Kolkata"
+   ],
+   "profile": {
+    "rows_profiled": 40,
+    "null_pct": 0.0,
+    "distinct_count": 8,
+    "unique_ratio": 0.2,
+    "avg_length": 7.0,
+    "max_length": 9,
+    "pattern_matches": {}
+   },
+   "description": "The city of the customer's residence (e.g., Delhi). Medium‑sensitivity PII; string up to 9 characters.",
+   "data_type_tag": "Categorical",
+   "sensitivity_tag": "PII",
+   "sensitivity_level": "Medium",
+   "classification_reasoning": "City of residence is a personal attribute; considered PII with medium sensitivity.",
+   "verified": true,
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "classified_with": "large",
+   "guided_by_reviews": 0,
+   "escalation_reason": null,
+   "classified_by": "model"
+  },
+  {
+   "column_name": "customers.pincode",
+   "table": "customers",
+   "inferred_type": "Integer",
+   "sample_values": [
+    419589,
+    225575,
+    160708,
+    412699,
+    195278
+   ],
+   "profile": {
+    "rows_profiled": 40,
+    "null_pct": 0.0,
+    "distinct_count": 40,
+    "unique_ratio": 1.0,
+    "min": 122996.0,
+    "max": 598509.0
+   },
+   "description": "Numeric postal code for the customer's address, stored as a 6‑digit integer ranging from 122996 to 598509. Classified as medium‑sensitivity PII because it can help locate an individual when combined with other data.",
+   "data_type_tag": "Numeric",
+   "sensitivity_tag": "PII",
+   "sensitivity_level": "Medium",
+   "classification_reasoning": "Postal code is a location identifier; PII with medium sensitivity when combined with other attributes.",
+   "verified": false,
+   "chain": [
+    "classify",
+    "describe",
+    "verify",
+    "repair"
+   ],
+   "classified_with": "large",
+   "guided_by_reviews": 0,
+   "escalation_reason": null,
+   "classified_by": "model"
+  },
+  {
+   "column_name": "customers.signup_date",
+   "table": "customers",
+   "inferred_type": "DateTime",
+   "sample_values": [
+    "2024-03-08",
+    "2024-04-04",
+    "2024-01-03",
+    "2023-07-16",
+    "2024-01-15"
+   ],
+   "profile": {
+    "rows_profiled": 40,
+    "null_pct": 0.0,
+    "distinct_count": 40,
+    "unique_ratio": 1.0,
+    "avg_length": 10.0,
+    "max_length": 10,
+    "pattern_matches": {}
+   },
+   "description": "The date the customer account was created, formatted as YYYY‑MM‑DD. Low‑sensitivity internal data used for cohort analysis.",
+   "data_type_tag": "DateTime",
+   "sensitivity_tag": "Internal",
+   "sensitivity_level": "Low",
+   "classification_reasoning": "Business event timestamp, not tied to an individual; internal data with low sensitivity.",
+   "verified": true,
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "classified_with": "large",
+   "guided_by_reviews": 0,
+   "escalation_reason": null,
+   "classified_by": "model"
+  },
+  {
+   "column_name": "customers.is_active",
+   "table": "customers",
+   "inferred_type": "Boolean",
+   "sample_values": [
+    true,
+    false,
+    false,
+    true,
+    false
+   ],
+   "profile": {
+    "rows_profiled": 40,
+    "null_pct": 0.0,
+    "distinct_count": 2,
+    "unique_ratio": 0.05,
+    "avg_length": 4.6,
+    "max_length": 5,
+    "pattern_matches": {}
+   },
+   "description": "Boolean flag indicating whether the customer's account is currently active (True/False). Low‑sensitivity internal operational status.",
+   "data_type_tag": "Boolean",
+   "sensitivity_tag": "Internal",
+   "sensitivity_level": "Low",
+   "classification_reasoning": "Simple status flag for a record; internal operational data, low sensitivity.",
+   "verified": true,
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "classified_with": "large",
+   "guided_by_reviews": 0,
+   "escalation_reason": null,
+   "classified_by": "model"
+  },
+  {
+   "column_name": "customers.loyalty_tier",
+   "table": "customers",
+   "inferred_type": "String",
+   "sample_values": [
+    "Silver",
+    "Silver",
+    "Platinum",
+    "Silver",
+    "Silver"
+   ],
+   "profile": {
+    "rows_profiled": 40,
+    "null_pct": 0.0,
+    "distinct_count": 3,
+    "unique_ratio": 0.07,
+    "avg_length": 6.0,
+    "max_length": 8,
+    "pattern_matches": {}
+   },
+   "description": "Business‑defined loyalty tier (e.g., Silver, Platinum) assigned to the customer. Low‑sensitivity internal attribute for marketing segmentation.",
+   "data_type_tag": "Categorical",
+   "sensitivity_tag": "Internal",
+   "sensitivity_level": "Low",
+   "classification_reasoning": "Business classification of a customer; internal attribute, low sensitivity.",
+   "verified": true,
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "classified_with": "large",
+   "guided_by_reviews": 0,
+   "escalation_reason": null,
+   "classified_by": "model"
+  },
+  {
+   "column_name": "kyc_records.kyc_id",
+   "table": "kyc_records",
+   "inferred_type": "Integer",
+   "sample_values": [
+    5000,
+    5001,
+    5002,
+    5003,
+    5004
+   ],
+   "profile": {
+    "rows_profiled": 40,
+    "null_pct": 0.0,
+    "distinct_count": 40,
+    "unique_ratio": 1.0,
+    "min": 5000.0,
+    "max": 5039.0
+   },
+   "description": "Surrogate key that uniquely identifies each KYC record in the system. Internal low‑sensitivity identifier; numeric values range from 5000 upward.",
+   "data_type_tag": "ID",
+   "sensitivity_tag": "Internal",
+   "sensitivity_level": "Low",
+   "classification_reasoning": "Unique integer surrogate key with 100% distinct values, not personal; internal identifier.",
+   "verified": true,
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "classified_with": "large",
+   "guided_by_reviews": 0,
+   "escalation_reason": null,
+   "classified_by": "model"
+  },
+  {
+   "column_name": "kyc_records.customer_id",
+   "table": "kyc_records",
+   "inferred_type": "Integer",
+   "sample_values": [
+    1000,
+    1001,
+    1002,
+    1003,
+    1004
+   ],
+   "profile": {
+    "rows_profiled": 40,
+    "null_pct": 0.0,
+    "distinct_count": 40,
+    "unique_ratio": 1.0,
+    "min": 1000.0,
+    "max": 1039.0
+   },
+   "description": "Foreign key linking the KYC record to the corresponding customer entity. Internal low‑sensitivity identifier; numeric values start at 1000.",
+   "data_type_tag": "ID",
+   "sensitivity_tag": "Internal",
+   "sensitivity_level": "Low",
+   "classification_reasoning": "Unique integer foreign key, no personal info, serves as internal reference to a customer entity.",
+   "verified": true,
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "classified_with": "large",
+   "guided_by_reviews": 0,
+   "escalation_reason": null,
+   "classified_by": "model"
+  },
+  {
+   "column_name": "kyc_records.aadhaar_number",
+   "table": "kyc_records",
+   "inferred_type": "String",
+   "sample_values": [
+    "8606 7547 4997",
+    "9151 5082 2988",
+    "8950 9976 8305",
+    "9741 4919 5499",
+    "4254 4788 7275"
+   ],
+   "profile": {
+    "rows_profiled": 40,
+    "null_pct": 0.0,
+    "distinct_count": 40,
+    "unique_ratio": 1.0,
+    "avg_length": 14.0,
+    "max_length": 14,
+    "pattern_matches": {
+     "aadhaar": 1.0
+    }
+   },
+   "description": "Full 14‑digit Indian Aadhaar identifier for the customer; treated as high‑risk PII and must be protected accordingly.",
+   "data_type_tag": "ID",
+   "sensitivity_tag": "PII",
+   "sensitivity_level": "High",
+   "classification_reasoning": "Pattern matches Aadhaar (14‑digit Indian ID) with 100% match; direct government identifier, high‑risk PII.",
+   "verified": true,
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "classified_with": "large",
+   "guided_by_reviews": 0,
+   "escalation_reason": null,
+   "classified_by": "model+rule:aadhaar"
+  },
+  {
+   "column_name": "kyc_records.pan",
+   "table": "kyc_records",
+   "inferred_type": "String",
+   "sample_values": [
+    "EWYPA2746P",
+    "QEQPX9702T",
+    "FZRPQ5246H",
+    "QCYPK4841J",
+    "YEYPG2052P"
+   ],
+   "profile": {
+    "rows_profiled": 40,
+    "null_pct": 0.0,
+    "distinct_count": 40,
+    "unique_ratio": 1.0,
+    "avg_length": 10.0,
+    "max_length": 10,
+    "pattern_matches": {
+     "pan": 1.0
+    }
+   },
+   "description": "10‑character PAN (Permanent Account Number) tax identifier; high‑risk PII requiring strict access controls.",
+   "data_type_tag": "ID",
+   "sensitivity_tag": "PII",
+   "sensitivity_level": "High",
+   "classification_reasoning": "Pattern matches PAN (10‑character tax ID) with full coverage; direct government identifier, high‑risk PII.",
+   "verified": true,
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "classified_with": "large",
+   "guided_by_reviews": 0,
+   "escalation_reason": null,
+   "classified_by": "model+rule:pan"
+  },
+  {
+   "column_name": "kyc_records.passport_no",
+   "table": "kyc_records",
+   "inferred_type": "String",
+   "sample_values": [
+    "M3950888",
+    "U6323376",
+    "Y5652512",
+    "P6363836",
+    "R6551268"
+   ],
+   "profile": {
+    "rows_profiled": 40,
+    "null_pct": 0.0,
+    "distinct_count": 40,
+    "unique_ratio": 1.0,
+    "avg_length": 8.0,
+    "max_length": 8,
+    "pattern_matches": {}
+   },
+   "description": "Unique passport number (8‑character alphanumeric) issued by a government authority; classified as high‑risk PII.",
+   "data_type_tag": "ID",
+   "sensitivity_tag": "PII",
+   "sensitivity_level": "High",
+   "classification_reasoning": "String values follow passport format and are unique; passport numbers are government IDs, high‑risk PII.",
+   "verified": true,
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "classified_with": "large",
+   "guided_by_reviews": 0,
+   "escalation_reason": null,
+   "classified_by": "model"
+  },
+  {
+   "column_name": "kyc_records.verified_on",
+   "table": "kyc_records",
+   "inferred_type": "DateTime",
+   "sample_values": [
+    "2025-04-03",
+    "2025-02-12",
+    "2025-02-23",
+    "2024-07-07",
+    "2024-07-09"
+   ],
+   "profile": {
+    "rows_profiled": 40,
+    "null_pct": 0.0,
+    "distinct_count": 40,
+    "unique_ratio": 1.0,
+    "avg_length": 10.0,
+    "max_length": 10,
+    "pattern_matches": {}
+   },
+   "description": "Timestamp indicating when the KYC verification was completed. Internal low‑sensitivity datetime field.",
+   "data_type_tag": "DateTime",
+   "sensitivity_tag": "Internal",
+   "sensitivity_level": "Low",
+   "classification_reasoning": "Datetime column recording verification timestamps; business event data, not personal.",
+   "verified": true,
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "classified_with": "large",
+   "guided_by_reviews": 0,
+   "escalation_reason": null,
+   "classified_by": "model"
+  },
+  {
+   "column_name": "kyc_records.verification_status",
+   "table": "kyc_records",
+   "inferred_type": "String",
+   "sample_values": [
+    "rejected",
+    "pending",
+    "rejected",
+    "verified",
+    "pending"
+   ],
+   "profile": {
+    "rows_profiled": 40,
+    "null_pct": 0.0,
+    "distinct_count": 3,
+    "unique_ratio": 0.07,
+    "avg_length": 7.7,
+    "max_length": 8,
+    "pattern_matches": {}
+   },
+   "description": "Current status of the KYC process (e.g., verified, pending, rejected). Internal low‑sensitivity categorical flag.",
+   "data_type_tag": "Categorical",
+   "sensitivity_tag": "Internal",
+   "sensitivity_level": "Low",
+   "classification_reasoning": "Limited set of status strings (verified, pending, rejected); internal workflow flag, low sensitivity.",
+   "verified": true,
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "classified_with": "large",
+   "guided_by_reviews": 0,
+   "escalation_reason": null,
+   "classified_by": "model"
+  },
+  {
+   "column_name": "payments.payment_id",
+   "table": "payments",
+   "inferred_type": "Integer",
+   "sample_values": [
+    90000,
+    90001,
+    90002,
+    90003,
+    90004
+   ],
+   "profile": {
+    "rows_profiled": 40,
+    "null_pct": 0.0,
+    "distinct_count": 40,
+    "unique_ratio": 1.0,
+    "min": 90000.0,
+    "max": 90039.0
+   },
+   "description": "A system‑generated integer that uniquely identifies each payment record. Used as the primary key for internal tracking; sensitivity is low.",
+   "data_type_tag": "ID",
+   "sensitivity_tag": "Internal",
+   "sensitivity_level": "Low",
+   "classification_reasoning": "Unique integer surrogate key with no personal or financial meaning; typical internal identifier.",
+   "verified": true,
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "classified_with": "large",
+   "guided_by_reviews": 0,
+   "escalation_reason": null,
+   "classified_by": "model"
+  },
+  {
+   "column_name": "payments.order_id",
+   "table": "payments",
+   "inferred_type": "Integer",
+   "sample_values": [
+    20000,
+    20001,
+    20002,
+    20003,
+    20004
+   ],
+   "profile": {
+    "rows_profiled": 40,
+    "null_pct": 0.0,
+    "distinct_count": 40,
+    "unique_ratio": 1.0,
+    "min": 20000.0,
+    "max": 20039.0
+   },
+   "description": "The integer foreign key that links a payment to its originating order. Serves as an internal reference; sensitivity is low.",
+   "data_type_tag": "ID",
+   "sensitivity_tag": "Internal",
+   "sensitivity_level": "Low",
+   "classification_reasoning": "Unique integer foreign key referencing orders; not personal data.",
+   "verified": true,
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "classified_with": "large",
+   "guided_by_reviews": 0,
+   "escalation_reason": null,
+   "classified_by": "model"
+  },
+  {
+   "column_name": "payments.ref_no",
+   "table": "payments",
+   "inferred_type": "String",
+   "sample_values": [
+    "6002 6217 4596 1589",
+    "4343 1611 7240 0507",
+    "5122 1969 3792 3744",
+    "4759 4647 4367 1367",
+    "5209 0974 3953 3948"
+   ],
+   "profile": {
+    "rows_profiled": 40,
+    "null_pct": 0.0,
+    "distinct_count": 40,
+    "unique_ratio": 1.0,
+    "avg_length": 19.0,
+    "max_length": 19,
+    "pattern_matches": {
+     "credit_card": 1.0
+    }
+   },
+   "description": "The masked credit‑card number (format 9999 9999 9999 9999) used for the transaction. Classified as high‑sensitivity financial PII and must be protected accordingly.",
+   "data_type_tag": "Text",
+   "sensitivity_tag": "Financial",
+   "sensitivity_level": "High",
+   "classification_reasoning": "Pattern matches credit_card (99.. format) for every row; credit‑card numbers are financial identifiers and high‑risk PII.",
+   "verified": true,
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "classified_with": "large",
+   "guided_by_reviews": 0,
+   "escalation_reason": null,
+   "classified_by": "model+rule:credit_card"
+  },
+  {
+   "column_name": "payments.upi_id",
+   "table": "payments",
+   "inferred_type": "String",
+   "sample_values": [
+    "priya978@okaxis",
+    "ananya368@okaxis",
+    "karan262@okaxis",
+    "aditya368@okaxis",
+    "meera774@okaxis"
+   ],
+   "profile": {
+    "rows_profiled": 40,
+    "null_pct": 0.0,
+    "distinct_count": 40,
+    "unique_ratio": 1.0,
+    "avg_length": 14.9,
+    "max_length": 16,
+    "pattern_matches": {}
+   },
+   "description": "The payer’s UPI handle (e.g., aaaaa999@bbbbbb) identifying the digital payment account. High‑sensitivity financial identifier; handle as confidential data.",
+   "data_type_tag": "Text",
+   "sensitivity_tag": "Financial",
+   "sensitivity_level": "High",
+   "classification_reasoning": "Values look like UPI handles (user@bank); UPI IDs are personal payment identifiers, classified as financial PII.",
+   "verified": true,
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "classified_with": "large",
+   "guided_by_reviews": 0,
+   "escalation_reason": null,
+   "classified_by": "model"
+  },
+  {
+   "column_name": "payments.ifsc_code",
+   "table": "payments",
+   "inferred_type": "String",
+   "sample_values": [
+    "HDFC0432043",
+    "HDFC0493049",
+    "HDFC0799233",
+    "HDFC0702733",
+    "HDFC0855948"
+   ],
+   "profile": {
+    "rows_profiled": 40,
+    "null_pct": 0.0,
+    "distinct_count": 40,
+    "unique_ratio": 1.0,
+    "avg_length": 11.0,
+    "max_length": 11,
+    "pattern_matches": {}
+   },
+   "description": "The 11‑character IFSC code (letters followed by digits, e.g., AAAA9999999) that identifies the bank branch for the transaction. Publicly available information; low sensitivity.",
+   "data_type_tag": "Text",
+   "sensitivity_tag": "Public",
+   "sensitivity_level": "Low",
+   "classification_reasoning": "IFSC codes identify bank branches and are publicly available; not linked to an individual.",
+   "verified": true,
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "classified_with": "large",
+   "guided_by_reviews": 0,
+   "escalation_reason": null,
+   "classified_by": "model"
+  },
+  {
+   "column_name": "payments.amount_inr",
+   "table": "payments",
+   "inferred_type": "Float",
+   "sample_values": [
+    31376.91,
+    21590.7,
+    567.94,
+    14863.33,
+    38396.56
+   ],
+   "profile": {
+    "rows_profiled": 40,
+    "null_pct": 0.0,
+    "distinct_count": 40,
+    "unique_ratio": 1.0,
+    "min": 567.94,
+    "max": 49417.73
+   },
+   "description": "The transaction amount expressed in Indian Rupees (INR) with two decimal places. Medium‑sensitivity financial data; treat as monetary value.",
+   "data_type_tag": "Numeric",
+   "sensitivity_tag": "Financial",
+   "sensitivity_level": "Medium",
+   "classification_reasoning": "Monetary transaction amounts; financial but not directly identifying a person alone, so medium sensitivity.",
+   "verified": true,
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "classified_with": "large",
+   "guided_by_reviews": 0,
+   "escalation_reason": null,
+   "classified_by": "model"
+  },
+  {
+   "column_name": "payments.payment_method",
+   "table": "payments",
+   "inferred_type": "String",
+   "sample_values": [
+    "COD",
+    "Card",
+    "COD",
+    "NetBanking",
+    "Card"
+   ],
+   "profile": {
+    "rows_profiled": 40,
+    "null_pct": 0.0,
+    "distinct_count": 4,
+    "unique_ratio": 0.1,
+    "avg_length": 4.6,
+    "max_length": 10,
+    "pattern_matches": {}
+   },
+   "description": "Categorical label indicating how the payment was made (e.g., COD, Card, NetBanking). Internal business attribute; low sensitivity.",
+   "data_type_tag": "Categorical",
+   "sensitivity_tag": "Internal",
+   "sensitivity_level": "Low",
+   "classification_reasoning": "Limited set of method names (COD, Card, NetBanking); business attribute, no personal data.",
+   "verified": true,
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "classified_with": "large",
+   "guided_by_reviews": 0,
+   "escalation_reason": null,
+   "classified_by": "model"
+  },
+  {
+   "column_name": "payments.paid_at",
+   "table": "payments",
+   "inferred_type": "DateTime",
+   "sample_values": [
+    "2025-06-12",
+    "2024-06-27",
+    "2023-10-22",
+    "2023-01-23",
+    "2024-10-05"
+   ],
+   "profile": {
+    "rows_profiled": 40,
+    "null_pct": 0.0,
+    "distinct_count": 38,
+    "unique_ratio": 0.95,
+    "avg_length": 10.0,
+    "max_length": 10,
+    "pattern_matches": {}
+   },
+   "description": "Timestamp of when the payment was completed, stored as a date in YYYY‑MM‑DD format. Internal event data; low sensitivity.",
+   "data_type_tag": "DateTime",
+   "sensitivity_tag": "Internal",
+   "sensitivity_level": "Low",
+   "classification_reasoning": "Timestamp of the payment event; business event data, not personal.",
+   "verified": true,
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "classified_with": "large",
+   "guided_by_reviews": 0,
+   "escalation_reason": null,
+   "classified_by": "model"
+  },
+  {
+   "column_name": "payments.is_refunded",
+   "table": "payments",
+   "inferred_type": "Boolean",
+   "sample_values": [
+    true,
+    false,
+    true,
+    false,
+    true
+   ],
+   "profile": {
+    "rows_profiled": 40,
+    "null_pct": 0.0,
+    "distinct_count": 2,
+    "unique_ratio": 0.05,
+    "avg_length": 4.5,
+    "max_length": 5,
+    "pattern_matches": {}
+   },
+   "description": "Boolean flag (True/False) showing whether the payment has been refunded. Internal status indicator; low sensitivity.",
+   "data_type_tag": "Boolean",
+   "sensitivity_tag": "Internal",
+   "sensitivity_level": "Low",
+   "classification_reasoning": "Simple flag indicating refund status; internal business flag.",
+   "verified": true,
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "classified_with": "large",
+   "guided_by_reviews": 0,
+   "escalation_reason": null,
+   "classified_by": "model"
+  },
+  {
+   "column_name": "support_tickets.ticket_id",
+   "table": "support_tickets",
+   "inferred_type": "Integer",
+   "sample_values": [
+    70000,
+    70001,
+    70002,
+    70003,
+    70004
+   ],
+   "profile": {
+    "rows_profiled": 40,
+    "null_pct": 0.0,
+    "distinct_count": 40,
+    "unique_ratio": 1.0,
+    "min": 70000.0,
+    "max": 70039.0
+   },
+   "description": "Unique integer identifier for each support ticket, serving as the primary key. Internal identifier with low sensitivity.",
+   "data_type_tag": "ID",
+   "sensitivity_tag": "Internal",
+   "sensitivity_level": "Low",
+   "classification_reasoning": "Unique integer surrogate key with 100% uniqueness; internal identifier, not personal.",
+   "verified": true,
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "classified_with": "large",
+   "guided_by_reviews": 0,
+   "escalation_reason": null,
+   "classified_by": "model"
+  },
+  {
+   "column_name": "support_tickets.customer_id",
+   "table": "support_tickets",
+   "inferred_type": "Integer",
+   "sample_values": [
+    1000,
+    1001,
+    1002,
+    1003,
+    1004
+   ],
+   "profile": {
+    "rows_profiled": 40,
+    "null_pct": 0.0,
+    "distinct_count": 40,
+    "unique_ratio": 1.0,
+    "min": 1000.0,
+    "max": 1039.0
+   },
+   "description": "Integer foreign key linking the ticket to a customer record in the CRM. Internal reference with low sensitivity.",
+   "data_type_tag": "ID",
+   "sensitivity_tag": "Internal",
+   "sensitivity_level": "Low",
+   "classification_reasoning": "Unique integer foreign key; serves as internal reference, not directly identifying a person.",
+   "verified": true,
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "classified_with": "large",
+   "guided_by_reviews": 0,
+   "escalation_reason": null,
+   "classified_by": "model"
+  },
+  {
+   "column_name": "support_tickets.subject",
+   "table": "support_tickets",
+   "inferred_type": "String",
+   "sample_values": [
+    "Late delivery",
+    "Wrong item",
+    "Refund not received",
+    "App crash",
+    "App crash"
+   ],
+   "profile": {
+    "rows_profiled": 40,
+    "null_pct": 0.0,
+    "distinct_count": 4,
+    "unique_ratio": 0.1,
+    "avg_length": 12.8,
+    "max_length": 19,
+    "pattern_matches": {}
+   },
+   "description": "Brief textual label summarizing the issue (e.g., delivery problem, app crash). Categorical field used for routing and reporting; low sensitivity.",
+   "data_type_tag": "Categorical",
+   "sensitivity_tag": "Internal",
+   "sensitivity_level": "Low",
+   "classification_reasoning": "Short strings describing issue type, limited distinct values, business‑internal information.",
+   "verified": true,
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "classified_with": "large",
+   "guided_by_reviews": 0,
+   "escalation_reason": null,
+   "classified_by": "model"
+  },
+  {
+   "column_name": "support_tickets.agent_notes",
+   "table": "support_tickets",
+   "inferred_type": "String",
+   "sample_values": [
+    "Call back next week",
+    "Escalated to tier 2; contact arjun.gupta56@outlook.com",
+    "Escalated to tier 2; contact vikram.patel81@rediffmail.com",
+    "Customer asked for refund; contact riya.das43@rediffmail.com",
+    "Call back next week; contact aditya.patel26@rediffmail.com"
+   ],
+   "profile": {
+    "rows_profiled": 40,
+    "null_pct": 0.0,
+    "distinct_count": 24,
+    "unique_ratio": 0.6,
+    "avg_length": 36.2,
+    "max_length": 62,
+    "pattern_matches": {}
+   },
+   "description": "Free‑form notes entered by support agents, often containing email addresses or other personal identifiers. Classified as high‑sensitivity PII.",
+   "data_type_tag": "Text",
+   "sensitivity_tag": "PII",
+   "sensitivity_level": "High",
+   "classification_reasoning": "Free‑text notes contain email addresses (e.g., aaaaaa.aaaaa99@rediffmail.com), which are direct personal identifiers.",
+   "verified": true,
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "classified_with": "large",
+   "guided_by_reviews": 0,
+   "escalation_reason": null,
+   "classified_by": "model"
+  },
+  {
+   "column_name": "support_tickets.priority",
+   "table": "support_tickets",
+   "inferred_type": "String",
+   "sample_values": [
+    "P1",
+    "P2",
+    "P3",
+    "P2",
+    "P2"
+   ],
+   "profile": {
+    "rows_profiled": 40,
+    "null_pct": 0.0,
+    "distinct_count": 3,
+    "unique_ratio": 0.07,
+    "avg_length": 2.0,
+    "max_length": 2,
+    "pattern_matches": {}
+   },
+   "description": "Internal priority code (P1, P2, P3) indicating the urgency of the ticket. Categorical, low‑sensitivity field.",
+   "data_type_tag": "Categorical",
+   "sensitivity_tag": "Internal",
+   "sensitivity_level": "Low",
+   "classification_reasoning": "Values like P1, P2, P3 are internal priority codes; no personal or financial content.",
+   "verified": true,
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "classified_with": "large",
+   "guided_by_reviews": 0,
+   "escalation_reason": null,
+   "classified_by": "model"
+  },
+  {
+   "column_name": "support_tickets.created_at",
+   "table": "support_tickets",
+   "inferred_type": "DateTime",
+   "sample_values": [
+    "2023-05-23",
+    "2023-11-03",
+    "2024-09-23",
+    "2024-03-26",
+    "2023-07-01"
+   ],
+   "profile": {
+    "rows_profiled": 40,
+    "null_pct": 0.0,
+    "distinct_count": 40,
+    "unique_ratio": 1.0,
+    "avg_length": 10.0,
+    "max_length": 10,
+    "pattern_matches": {}
+   },
+   "description": "Timestamp of when the ticket was opened, stored in ISO‑8601 format (YYYY‑MM‑DD). Business event time; low sensitivity.",
+   "data_type_tag": "DateTime",
+   "sensitivity_tag": "Internal",
+   "sensitivity_level": "Low",
+   "classification_reasoning": "Timestamp of ticket creation; business event time, not personally identifying.",
+   "verified": true,
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "classified_with": "large",
+   "guided_by_reviews": 0,
+   "escalation_reason": null,
+   "classified_by": "model"
+  },
+  {
+   "column_name": "support_tickets.csat_score",
+   "table": "support_tickets",
+   "inferred_type": "Integer",
+   "sample_values": [
+    3,
+    4,
+    2,
+    3,
+    4
+   ],
+   "profile": {
+    "rows_profiled": 40,
+    "null_pct": 0.0,
+    "distinct_count": 5,
+    "unique_ratio": 0.12,
+    "min": 1.0,
+    "max": 5.0
+   },
+   "description": "Customer satisfaction rating on a 1‑to‑5 scale collected after ticket resolution. Numeric metric for service quality; low sensitivity.",
+   "data_type_tag": "Numeric",
+   "sensitivity_tag": "Internal",
+   "sensitivity_level": "Low",
+   "classification_reasoning": "Customer satisfaction rating (1‑5) is an internal metric, not personal data.",
+   "verified": true,
+   "chain": [
+    "classify",
+    "describe",
+    "verify"
+   ],
+   "classified_with": "large",
+   "guided_by_reviews": 0,
+   "escalation_reason": null,
+   "classified_by": "model"
+  }
+ ],
+ "relationships": [
+  {
+   "from_table": "kyc_records",
+   "from_column": "customer_id",
+   "to_table": "customers",
+   "to_column": "customer_id"
+  },
+  {
+   "from_table": "support_tickets",
+   "from_column": "customer_id",
+   "to_table": "customers",
+   "to_column": "customer_id"
+  }
+ ]
+}

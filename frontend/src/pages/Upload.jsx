@@ -1,6 +1,6 @@
-import { useState, useRef } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { uploadCSV, uploadSQL, connectDatabase, generateMetadata } from '../lib/api'
+import { uploadCSV, uploadSQL, connectDatabase, generateMetadata, fetchSamples, loadSample } from '../lib/api'
 import { rememberConnection } from '../lib/dbSession'
 import Spinner from '../components/Spinner'
 
@@ -112,6 +112,33 @@ export default function Upload() {
   is_active BOOLEAN DEFAULT true,
   created_at TIMESTAMP DEFAULT NOW()
 );`
+
+  const [samples, setSamples] = useState([])
+  useEffect(() => {
+    fetchSamples().then(setSamples).catch(() => setSamples([]))  // optional: hide on error
+  }, [])
+
+  const openSample = async (name) => {
+    setError(null)
+    setLoading(true)
+    setStatusMessage('Loading sample catalog...')
+    try {
+      const result = await loadSample(name)
+      navigate('/catalog', {
+        state: {
+          metadata: result.metadata,
+          schemaName: result.schema_name,
+          rawSchema: [],
+          relationships: result.relationships || [],
+          catalogId: result.catalog_id,
+        },
+      })
+    } catch (err) {
+      setError(err.message)
+      setLoading(false)
+      setStatusMessage('')
+    }
+  }
 
   return (
     <div className="max-w-3xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
@@ -329,6 +356,25 @@ export default function Upload() {
               </button>
             )}
           </div>
+
+          {samples.length > 0 && !loading && (
+            <div className="mt-6" id="samples">
+              <p className="text-sm font-medium text-surface-700">No data handy? Open a sample catalog</p>
+              <p className="text-xs text-surface-400 mt-0.5">
+                Synthetic tables, catalogued in advance by the same pipeline, so it opens instantly.
+              </p>
+              <div className="grid sm:grid-cols-2 gap-3 mt-3">
+                {samples.map((s) => (
+                  <button key={s.name} id={`sample-${s.name}`} onClick={() => openSample(s.name)}
+                    className="text-left p-4 rounded-xl border border-surface-200 bg-white hover:border-primary-300 hover:bg-primary-50/30 transition-all duration-200">
+                    <span className="block text-sm font-semibold text-surface-800">{s.title}</span>
+                    <span className="block text-xs text-surface-500 mt-1">{s.summary}</span>
+                    <span className="block text-xs text-surface-400 mt-2">{s.tables.length} tables · {s.columns} columns</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </div>

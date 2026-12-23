@@ -45,7 +45,8 @@ def validate_user_id(value: str | None) -> str:
 # Sliding window per (user, route). In-process: fine for one instance; a
 # multi-instance deployment would move this to Redis.
 
-LIMITS = {"generate": (5, 60), "chat": (20, 60), "connect": (10, 60), "agent": (10, 60)}  # (requests, seconds)
+LIMITS = {"generate": (5, 60), "chat": (20, 60), "connect": (10, 60), "agent": (10, 60),
+          "sample": (10, 60)}  # (requests, seconds)
 _hits: dict[tuple[str, str], deque] = defaultdict(deque)
 
 

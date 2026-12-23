@@ -3,10 +3,12 @@ FastAPI application — AI Metadata Catalog Assistant backend.
 All routes for upload, metadata generation, chat, and history.
 Uses MongoDB Atlas for storage and a simple UUID-based user identification.
 """
-
+import copy
+import json
 import logging
 import os
 import uuid
+from pathlib import Path
 
 import usage
 from typing import Optional
@@ -433,6 +435,44 @@ async def export_catalog(catalog_id: str, fmt: str, request: Request):
 async def export_unsaved(fmt: str, body: ExportRequest, request: Request):
     get_user_id(request)
     return _export_response(fmt, body.metadata, body.schema_name, request)
+
+
+# ── Sample catalogs ────────────────────────────────────────────────────────────
+# Precomputed by scripts/build_samples.py on synthetic data, so "Try a sample"
+# costs no LLM quota and works even when the provider is rate-limited.
+
+SAMPLES_DIR = Path(__file__).parent / "samples"
+SAMPLES = {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in sorted(SAMPLES_DIR.glob("*.json"))}
+
+
+@app.get("/samples")
+async def list_samples():
+    return {"samples": [{
+        "name": name, "title": s["title"], "summary": s["summary"], "columns": len(s["metadata"]),
+        "tables": sorted({c["table"] for c in s["metadata"]}),
+    } for name, s in sorted(SAMPLES.items(), key=lambda kv: -len(kv[1]["metadata"]))]}  # richest first
+
+
+@app.post("/samples/{name}/load")
+async def load_sample(name: str, request: Request):
+    """Copy a sample into the user's own history, so review, reports and chat work on it."""
+    user_id = get_user_id(request)
+    rate_limit(user_id, "sample")
+    sample = SAMPLES.get(name)
+    if sample is None:
+        raise HTTPException(status_code=404, detail="Unknown sample")
+    metadata = copy.deepcopy(sample["metadata"])
+    catalog_id = None
+    try:
+        saved = save_catalog_entry(user_id=user_id, schema_name=sample["schema_name"], raw_schema=[],
+                                   metadata=metadata, relationships=sample["relationships"])
+        if saved:
+            catalog_id = saved["id"]
+            index_catalog(catalog_id, user_id, metadata)
+    except Exception as e:
+        logging.getLogger("api").warning("Failed to save sample catalog: %s", e)
+    return {"catalog_id": catalog_id, "schema_name": sample["schema_name"], "metadata": metadata,
+            "relationships": sample["relationships"]}
 
 
 # ── Error Handlers ─────────────────────────────────────────────────────────────

@@ -154,3 +154,19 @@ export async function exportCatalog(format, { catalogId, metadata, schemaName })
     : await api.post(`/export/${format}`, { metadata, schema_name: schemaName }, config)
   return response.data
 }
+
+/**
+ * Bundled sample catalogs (precomputed, no LLM calls).
+ */
+export async function fetchSamples() {
+  const response = await api.get('/samples')
+  return response.data.samples
+}
+
+/**
+ * Copy a sample into this user's history and return it like a generated catalog.
+ */
+export async function loadSample(name) {
+  const response = await api.post(`/samples/${encodeURIComponent(name)}/load`)
+  return response.data
+}
