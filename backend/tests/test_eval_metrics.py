@@ -48,3 +48,13 @@ def test_usage_tracking_is_scoped_to_the_block():
         usage.record_retry()
     assert (u.calls, u.input_tokens, u.output_tokens, u.retries) == (2, 180, 100, 1)
     assert u.by_step["Descriptions"]["output_tokens"] == 60
+
+
+def test_ci_gate():
+    from run_eval import gate
+    ok = {"high_recall": 1.0, "failed_columns": 0}
+    assert gate(ok, 1.0, 0) == []
+    assert gate({"high_recall": 0.9, "failed_columns": 0}, 1.0, 0) == ["High recall 0.9 < 1.0"]
+    assert gate({"high_recall": 1.0, "failed_columns": 2}, 1.0, 0) == ["2 failed columns > 0"]
+    assert gate({"high_recall": None, "failed_columns": 0}, 1.0, None)  # nothing scored is not a pass
+    assert gate({"high_recall": 0.5, "failed_columns": 9}, None, None) == []  # no thresholds, no gate
