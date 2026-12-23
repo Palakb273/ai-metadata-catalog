@@ -97,3 +97,15 @@ def test_live_wrong_password_is_redacted(live_db):
     with pytest.raises(mysql.ConnectorError) as e:
         mysql.introspect(bad)
     assert "not-the-pw-123" not in str(e.value)
+
+
+@live
+def test_live_run_query_is_read_only_and_pinned(live_db):
+    import pymysql
+    r = mysql.run_query(LIVE, "SELECT COUNT(*) AS n FROM ct_customers")
+    assert r == {"columns": ["n"], "rows": [[50]]}
+    with pytest.raises(mysql.ConnectorError):
+        mysql.run_query(LIVE, "INSERT INTO ct_customers VALUES (999, 'x@y.z', 1)")
+    with pytest.raises(mysql.ConnectorError, match="Database error"):
+        mysql.run_query(LIVE, "SELECT nope FROM ct_customers")
+    assert len(mysql.run_query(LIVE, "SELECT id FROM ct_customers", max_rows=7)["rows"]) == 7

@@ -30,8 +30,14 @@ MAX_ROWS = 100
 _FORBIDDEN_NODES = (exp.Insert, exp.Update, exp.Delete, exp.Create, exp.Drop, exp.Alter,
                     exp.Merge, exp.Command, exp.Into, exp.Lock, exp.Set, exp.Transaction,
                     exp.Commit, exp.Rollback, exp.Copy) if hasattr(exp, "Copy") else ()
-_FORBIDDEN_FUNC_PREFIXES = ("pg_", "lo_", "dblink", "set_config", "current_setting",
-                            "query_to_xml", "txid_", "nextval", "setval")
+_FORBIDDEN_FUNC_PREFIXES = (
+    # PostgreSQL: server internals, large objects, remote queries, settings, sequences
+    "pg_", "lo_", "dblink", "set_config", "current_setting", "query_to_xml", "txid_", "nextval", "setval",
+    # MySQL: delays and CPU burn, server file reads, locks, replication waits, UDF shells
+    "sleep", "benchmark", "load_file", "get_lock", "release_lock", "is_free_lock", "is_used_lock",
+    "master_pos_wait", "source_pos_wait", "sys_",
+)
+DIALECTS = ("postgres", "mysql")
 
 
 class GuardError(ValueError):
@@ -76,10 +82,18 @@ def _direct_tables(select: exp.Expression) -> list[exp.Table]:
     return [s for s in sources if isinstance(s, exp.Table)]
 
 
-def check(sql: str, catalog: Catalog, max_rows: int = MAX_ROWS) -> str:
-    """Return the query to run (normalised, LIMIT capped) or raise GuardError."""
+def check(sql: str, catalog: Catalog, max_rows: int = MAX_ROWS, dialect: str = "postgres",
+          schema: str | None = None) -> str:
+    """Return the query to run (normalised, LIMIT capped) or raise GuardError.
+
+    schema: the catalog's schema (Postgres) or database (MySQL). Tables may be unqualified or
+    qualified with exactly this name; any other qualifier could reach a same-named table the
+    catalog never classified (or a system schema), so it is refused.
+    """
+    if dialect not in DIALECTS:
+        raise GuardError(f"Unsupported SQL dialect: {dialect}")
     try:
-        statements = [s for s in sqlglot.parse(sql, read="postgres") if s is not None]
+        statements = [s for s in sqlglot.parse(sql, read=dialect) if s is not None]
     except sqlglot.errors.ParseError as e:
         raise GuardError(f"Could not parse the SQL: {str(e).splitlines()[0]}")
     if len(statements) != 1:
@@ -100,6 +114,9 @@ def check(sql: str, catalog: Catalog, max_rows: int = MAX_ROWS) -> str:
     alias_to_table: dict[str, str] = {}
     for table in root.find_all(exp.Table):
         name = table.name.lower()
+        if table.catalog or (table.db and (not schema or table.db.lower() != schema.lower())):
+            raise GuardError(f"Table '{table.sql()}' is outside this catalog's schema. "
+                             "Use the table names listed, without another schema or database prefix.")
         if name in cte_names:
             continue
         if name not in catalog.tables:
@@ -141,4 +158,4 @@ def check(sql: str, catalog: Catalog, max_rows: int = MAX_ROWS) -> str:
             root = root.limit(max_rows)
     else:
         root = root.limit(max_rows)
-    return root.sql(dialect="postgres")
+    return root.sql(dialect=dialect)

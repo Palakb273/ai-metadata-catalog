@@ -147,3 +147,37 @@ def introspect(dsn: str, schema: str = "", tables: list[str] | None = None,
         "relationships": [r for r in fks if r["from_table"] in by_table],
         "source": "mysql",
     }
+
+
+def database_name(dsn: str, schema: str = "") -> str:
+    """The database queries run in: an explicit schema, else the one in the URL."""
+    return schema or (urlparse(dsn).path or "/").lstrip("/")
+
+
+def run_query(dsn: str, query: str, schema: str = "", max_rows: int = 100) -> dict:
+    """
+    Run one already-guarded SELECT with the same protections as introspect():
+    host check, read-only transaction, statement time limit, row cap. The default
+    database is pinned so unqualified names resolve inside the catalogued database.
+    """
+    import pymysql
+
+    database = database_name(dsn, schema)
+    if not database:
+        raise ConnectorError("Name the database at the end of the connection string (.../dbname)")
+    conn = _connect(dsn)
+    try:
+        with conn.cursor() as cur:
+            _read_only(cur)
+            conn.select_db(database)
+            cur.execute(query)
+            columns = [d[0] for d in cur.description or []]
+            rows = cur.fetchmany(max_rows)
+            conn.rollback()
+    except pymysql.Error as e:
+        # Shown to the model so it can fix the query (e.g. a misspelled column).
+        raise ConnectorError(f"Database error: {redact(str(e), dsn)}")
+    finally:
+        conn.close()
+    safe = [[v if isinstance(v, (int, float, bool)) or v is None else str(v) for v in r] for r in rows]
+    return {"columns": columns, "rows": safe}

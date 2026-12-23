@@ -22,8 +22,9 @@ import usage
 
 MAX_STEPS = 6
 ROWS_TO_MODEL = 20
+ENGINES = {"postgres": "PostgreSQL", "mysql": "MySQL"}
 
-SYSTEM = """You answer questions about a PostgreSQL database by running read-only SQL.
+SYSTEM = """You answer questions about a {engine} database by running read-only SQL in {engine} syntax.
 
 Use the run_sql tool. Rules the query guard enforces (a query that breaks them is rejected and you'll see why):
 - One SELECT statement. Only the tables listed below.
@@ -47,7 +48,7 @@ RUN_SQL_TOOL = {
     "type": "function",
     "function": {
         "name": "run_sql",
-        "description": "Run one read-only PostgreSQL SELECT query and get the rows back.",
+        "description": "Run one read-only SELECT query and get the rows back.",
         "parameters": {
             "type": "object",
             "properties": {
@@ -77,7 +78,8 @@ def describe_catalog(metadata: list[dict], relationships: list[dict]) -> str:
 
 
 async def answer(question: str, metadata: list[dict], relationships: list[dict],
-                 execute: Callable[[str], Awaitable[dict]], llm) -> dict:
+                 execute: Callable[[str], Awaitable[dict]], llm, dialect: str = "postgres",
+                 schema: str | None = None) -> dict:
     """
     execute(sql) runs a guarded query and returns {"columns", "rows"} or raises
     ConnectorError. llm is a LangChain chat model.
@@ -86,7 +88,8 @@ async def answer(question: str, metadata: list[dict], relationships: list[dict],
     if not catalog.tables:
         raise ValueError("This catalog has no database tables. Connect a database first.")
     model = llm.bind_tools([RUN_SQL_TOOL])
-    messages = [SystemMessage(content=SYSTEM.format(catalog=describe_catalog(metadata, relationships))),
+    messages = [SystemMessage(content=SYSTEM.format(engine=ENGINES[dialect],
+                                                  catalog=describe_catalog(metadata, relationships))),
                 HumanMessage(content=question)]
     steps, last_result = [], None
 
@@ -105,7 +108,7 @@ async def answer(question: str, metadata: list[dict], relationships: list[dict],
             proposed = call["args"].get("sql", "")
             step = {"sql": proposed, "purpose": call["args"].get("purpose", "")}
             try:
-                safe_sql = sqlguard.check(proposed, catalog)
+                safe_sql = sqlguard.check(proposed, catalog, dialect=dialect, schema=schema)
                 step["sql"] = safe_sql
                 result = await execute(safe_sql)
                 step.update(status="ran", row_count=len(result["rows"]))
