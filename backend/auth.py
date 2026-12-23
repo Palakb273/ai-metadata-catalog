@@ -1,19 +1,21 @@
 """
-Sign-in with Supabase Auth, while all data stays in MongoDB.
+Sign-in with Google, while all data stays in MongoDB.
 
-Supabase signs users in (Google or email) and issues a JWT. The backend only
-verifies that token: signature against the project's public keys (JWKS),
-expiry, audience and issuer. Nothing else talks to Supabase.
+The browser uses Google Identity Services ("Sign in with Google") and receives a
+Google ID token: a JWT signed by Google that says which Google account this is.
+The backend verifies it against Google's public keys (signature, expiry, that it
+was issued for this app's client ID, and that it came from Google). No passwords
+are stored and no other service is involved.
 
 Identity:
-  * Signed in: "auth:<supabase user id>". The colon cannot pass the guest-ID
+  * Signed in: "google:<Google account id>". The colon cannot pass the guest-ID
     check, so nobody can claim an account by sending its id in X-User-Id.
   * Guest: the random workspace ID from X-User-Id, as before, unless
     ALLOW_GUESTS=false.
 
 Configuration:
-  SUPABASE_URL   https://<project>.supabase.co   (unset: sign-in disabled, guests only)
-  ALLOW_GUESTS   true (default) / false
+  GOOGLE_CLIENT_ID   <id>.apps.googleusercontent.com   (unset: sign-in disabled, guests only)
+  ALLOW_GUESTS       true (default) / false
 """
 import os
 from functools import lru_cache
@@ -23,37 +25,42 @@ from fastapi import HTTPException, Request
 
 from security import validate_user_id
 
-AUTH_PREFIX = "auth:"
-ALGORITHMS = ["ES256", "RS256"]  # Supabase's asymmetric signing keys
+AUTH_PREFIX = "google:"
+GOOGLE_JWKS = "https://www.googleapis.com/oauth2/v3/certs"
+GOOGLE_ISSUERS = ("accounts.google.com", "https://accounts.google.com")
 
 
-def supabase_url() -> str:
-    return os.getenv("SUPABASE_URL", "").rstrip("/")
+def client_id() -> str:
+    return os.getenv("GOOGLE_CLIENT_ID", "").strip()
 
 
 def guests_allowed() -> bool:
     return os.getenv("ALLOW_GUESTS", "true").lower() != "false"
 
 
-@lru_cache(maxsize=4)
-def _jwks_client(url: str) -> jwt.PyJWKClient:
-    # Caches keys and refetches on an unknown key id, so key rotation just works.
-    return jwt.PyJWKClient(f"{url}/auth/v1/.well-known/jwks.json", cache_keys=True, lifespan=3600)
+@lru_cache(maxsize=1)
+def _jwks_client() -> jwt.PyJWKClient:
+    # Caches Google's keys and refetches on an unknown key id, so key rotation just works.
+    return jwt.PyJWKClient(GOOGLE_JWKS, cache_keys=True, lifespan=3600)
 
 
 def verify_token(token: str) -> dict:
     """Return the token's claims, or raise 401."""
-    url = supabase_url()
-    if not url:
+    audience = client_id()
+    if not audience:
         raise HTTPException(status_code=401, detail="Sign-in is not configured on this server")
     try:
-        key = _jwks_client(url).get_signing_key_from_jwt(token).key
-        return jwt.decode(token, key, algorithms=ALGORITHMS, audience="authenticated",
-                          issuer=f"{url}/auth/v1", options={"require": ["exp", "sub", "aud", "iss"]})
+        key = _jwks_client().get_signing_key_from_jwt(token).key
+        claims = jwt.decode(token, key, algorithms=["RS256"], audience=audience,
+                            options={"require": ["exp", "iat", "sub", "aud", "iss"]})
     except jwt.ExpiredSignatureError:
         raise HTTPException(status_code=401, detail="Session expired; sign in again")
     except (jwt.PyJWTError, jwt.PyJWKClientError):
         raise HTTPException(status_code=401, detail="Invalid sign-in token")
+    # Google uses two spellings of its issuer; PyJWT checks one value, so check here.
+    if claims.get("iss") not in GOOGLE_ISSUERS:
+        raise HTTPException(status_code=401, detail="Invalid sign-in token")
+    return claims
 
 
 def get_user_id(request: Request) -> str:

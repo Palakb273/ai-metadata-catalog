@@ -110,7 +110,7 @@ Measured on a labelled benchmark of 66 columns across 8 tables, with a separate 
 - Limits: 10 MB CSV, 500k-character DDL, 300 columns, 2,000-character chat messages
 - Per-user rate limits on LLM routes (5 catalogs and 20 chat messages per minute)
 - Chat sessions are scoped per user: one user cannot read or clear another's
-- Optional sign-in with Supabase Auth (Google): the backend verifies the JWT against the project's public keys (signature, expiry, audience, issuer) and keeps all data in MongoDB. Accounts get IDs (`auth:<id>`) that the guest header can never carry, so knowing someone's user ID gives no access. On first sign-in the browser's guest catalogs move into the account. Guests still work unless `ALLOW_GUESTS=false`.
+- Optional "Sign in with Google" (Google Identity Services): the backend verifies the Google ID token against Google's public keys (signature, expiry, issued for this app's client ID, issued by Google) and keeps all data in MongoDB; no passwords are stored. Accounts get IDs (`google:<id>`) that the guest header can never carry, so knowing someone's user ID gives no access. On first sign-in the browser's guest catalogs move into the account. Guests still work unless `ALLOW_GUESTS=false`.
 
 ---
 
@@ -171,11 +171,11 @@ The suite covers parsing (multi-table, dialects, foreign keys, comments), PII pa
 
 ### Sign-in (optional)
 
-1. Create a Supabase project and enable the Google provider (Authentication → Providers).
-2. Add your site URL(s) under Authentication → URL Configuration (e.g. `http://localhost:5173` and the Vercel URL).
-3. Backend: `SUPABASE_URL=https://<project>.supabase.co`. Frontend: `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (the anon key is public by design).
+1. In Google Cloud Console, create an OAuth client ID (APIs & Services → Credentials, type "Web application").
+2. Under **Authorized JavaScript origins**, add every site that shows the button, e.g. `http://localhost:5173` and `https://ai-metadata-catalog.vercel.app`. No redirect URI or client secret is needed.
+3. Set the same client ID in the backend (`GOOGLE_CLIENT_ID`) and the frontend (`VITE_GOOGLE_CLIENT_ID`, e.g. in `frontend/.env.local`). A client ID is public by design.
 
-Without these variables the app runs in guest mode only. Tokens are verified with the project's JWKS, so the project must use asymmetric JWT signing keys (the default for new projects).
+Without these variables the app runs in guest mode only. Google ID tokens last about an hour; after that the app returns to guest mode until the user signs in again.
 
 ### Atlas Vector Search (optional)
 
