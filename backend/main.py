@@ -12,7 +12,8 @@ import usage
 from typing import Optional
 from fastapi import FastAPI, UploadFile, File, Form, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
+from fastapi.responses import PlainTextResponse
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -22,6 +23,7 @@ from agent import generate_column_metadata, chat_with_metadata, clear_chat_memor
 from agent import llm as agent_llm
 import review
 import sql_agent
+import compliance
 from connectors import postgres
 from fastapi.concurrency import run_in_threadpool
 from mongo_client import (add_review_example, get_catalog, get_user_history, mongo_enabled,
@@ -352,6 +354,33 @@ async def review_column(catalog_id: str, body: review.ReviewRequest, request: Re
     except Exception as e:
         raise server_error("Review", e)
     return {"column": updated}
+
+
+class ComplianceRequest(BaseModel):
+    metadata: list[dict] = Field(..., max_length=2000)
+    schema_name: str = ""
+
+
+def _compliance_response(metadata: list[dict], schema_name: str, fmt: str):
+    report = compliance.build_report(metadata, schema_name)
+    if fmt == "md":
+        title = f"Privacy exposure report: {schema_name}" if schema_name else "Privacy exposure report"
+        return PlainTextResponse(compliance.to_markdown(report, title), media_type="text/markdown")
+    return report
+
+
+@app.get("/catalogs/{catalog_id}/compliance")
+async def catalog_compliance(catalog_id: str, request: Request, format: str = "json"):
+    """DPDP/GDPR exposure report for a saved catalog. format=md returns Markdown."""
+    catalog = _own_catalog(get_user_id(request), catalog_id)
+    return _compliance_response(catalog["metadata"], catalog.get("schema_name", ""), format)
+
+
+@app.post("/compliance")
+async def compliance_report(body: ComplianceRequest, request: Request, format: str = "json"):
+    """Same report for a catalog that was never saved (no database configured)."""
+    get_user_id(request)
+    return _compliance_response(body.metadata, body.schema_name, format)
 
 
 # ── Error Handlers ─────────────────────────────────────────────────────────────
