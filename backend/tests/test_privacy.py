@@ -54,3 +54,18 @@ def test_rule_agrees_with_model_and_weak_matches_are_ignored():
     assert agreed["classified_by"] == "model+rule:email"
     weak = apply_rules({"pattern_matches": {"email": 0.6}}, {"sensitivity_tag": "Internal", "sensitivity_level": "Low"})
     assert weak["classified_by"] == "model" and weak["sensitivity_level"] == "Low"
+
+
+def test_digit_counts_ignore_separators():
+    from privacy import digit_counts
+    assert digit_counts({"sample_values": ["8606 7547 4997", "9151-5082-2988"]}) == [12]
+    assert digit_counts({"sample_values": ["+91 98765 43210", "9876543210"]}) == [10, 12]
+    assert digit_counts({"sample_values": ["abc", "12", True, None]}) == []
+
+
+def test_evidence_carries_digit_count_but_not_values():
+    import json
+    from pipeline import _evidence
+    col = {"column_name": "aadhaar", "inferred_type": "String", "profile": {}, "sample_values": ["8606 7547 4997"]}
+    ev = json.loads(_evidence([col]))[0]
+    assert ev["digits_per_value"] == [12] and "8606" not in json.dumps(ev)

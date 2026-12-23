@@ -30,7 +30,7 @@ from typing import Awaitable, Callable, Literal, Type, TypeVar
 
 from pydantic import BaseModel, Field
 
-from privacy import LEVEL_RANK, apply_rules, rule_verdict, safe_samples
+from privacy import LEVEL_RANK, apply_rules, digit_counts, rule_verdict, safe_samples
 
 log = logging.getLogger(__name__)
 
@@ -101,7 +101,8 @@ def needs_escalation(c: "ColumnClassification", col: dict) -> str | None:
 # ── Prompts ────────────────────────────────────────────────────────────────────
 
 CLASSIFY_SYSTEM = """You classify database columns for a data catalog. Return one item per input column, same column_name.
-Sample values are masked to their shape (A/a = letters, 9 = digits; email domains kept) to protect personal data.
+Sample values are masked to their shape (A/a = letters, 9 = digits; email domains kept; spaces and dashes are
+separators, not digits; digits_per_value, when present, is the real digit count) to protect personal data.
 Use the evidence: column name, declared/inferred type, profile statistics, regex pattern matches and samples.
 
 Sensitivity tag:
@@ -125,7 +126,8 @@ Confidence: "high" only when the name and evidence clearly fit one tag and level
 is vague (ref_no, code, value, notes), the samples could be personal or not, or two levels are plausible."""
 
 DESCRIBE_SYSTEM = """You write data catalog descriptions. Return one item per column, same column_name.
-Sample values are masked to their shape (A/a = letters, 9 = digits). Never quote them as real examples.
+Sample values are masked to their shape (A/a = letters, 9 = digits; spaces and dashes are separators).
+Use digits_per_value for lengths ("12-digit"). Never quote samples as real examples.
 For each, write 1-2 plain sentences saying what the column represents in business terms and anything a data user
 must know (format, units, sensitivity). Use the classifications and the rest of the table as context.
 Do not invent facts not supported by the evidence."""
@@ -136,12 +138,18 @@ is vague boilerplate, or ignores a High sensitivity classification. Otherwise ok
 
 
 def _evidence(cols: list[dict]) -> str:
-    return json.dumps([{
-        "column_name": c["column_name"],
-        "inferred_type": c.get("inferred_type"),
-        "profile": c.get("profile", {}),
-        "sample_values": [str(v)[:80] for v in safe_samples(c)][:5],  # masked: no raw PII to the provider
-    } for c in cols], indent=1)
+    items = []
+    for c in cols:
+        item = {
+            "column_name": c["column_name"],
+            "inferred_type": c.get("inferred_type"),
+            "profile": c.get("profile", {}),
+            "sample_values": [str(v)[:80] for v in safe_samples(c)][:5],  # masked: no raw PII to the provider
+        }
+        if digits := digit_counts(c):
+            item["digits_per_value"] = digits
+        items.append(item)
+    return json.dumps(items, indent=1)
 
 
 def _by_name(items: list[BaseModel]) -> dict:
