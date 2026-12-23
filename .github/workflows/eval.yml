@@ -1,0 +1,67 @@
+name: Eval gate
+
+# Runs the real pipeline on three labelled tables (25 columns, 10 of them High:
+# government IDs, health data, card numbers hidden in ref_no) whenever the code
+# or prompts that decide sensitivity change. Fails if any High column is missed.
+# About 12 requests on the evaluation account, never the live demo's key.
+on:
+  pull_request:
+    paths:
+      - "backend/agent.py"
+      - "backend/pipeline.py"
+      - "backend/privacy.py"
+      - "backend/profiler.py"
+      - "backend/parser.py"
+      - "backend/review.py"
+      - "eval/**"
+      - ".github/workflows/eval.yml"
+  push:
+    branches: [main]
+    paths:
+      - "backend/agent.py"
+      - "backend/pipeline.py"
+      - "backend/privacy.py"
+      - "backend/profiler.py"
+      - "backend/parser.py"
+      - "backend/review.py"
+      - "eval/**"
+      - ".github/workflows/eval.yml"
+  workflow_dispatch:
+
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      EVAL_GROQ_API_KEY: ${{ secrets.EVAL_GROQ_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: backend/requirements*.txt
+      - run: pip install -r requirements.txt
+      - name: Run eval gate
+        run: |
+          if [ -z "$EVAL_GROQ_API_KEY" ]; then
+            echo "::warning::EVAL_GROQ_API_KEY secret not set (or a fork PR); eval gate skipped."
+            exit 0
+          fi
+          set +e
+          python ../eval/run_eval.py --name ci --tables kyc_records patient_visits payments \
+            --min-high-recall 1.0 --max-failed 0
+          code=$?
+          if [ $code -eq 3 ]; then
+            echo "::warning::Evaluation account's daily quota is used up; not measured. Re-run tomorrow."
+            exit 0
+          fi
+          exit $code
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: eval-result
+          path: eval/results/ci.json
+          if-no-files-found: ignore

@@ -114,6 +114,21 @@ needs a held-out table that shares column kinds with the corrections; the
 in-app check (`bank_ifsc` after correcting `ifsc_code`) matched the correction,
 but so did users with no corrections, so it proves the mechanism, not a gain.
 
+## CI gate
+
+`.github/workflows/eval.yml` runs the real pipeline on `kyc_records`,
+`patient_visits` and `payments` (25 columns, 10 of them High: government IDs,
+health data, card numbers hidden in `ref_no`) whenever the prompts, rules or
+pipeline change. It fails the build if any High column is missed or any column
+fails to generate. About 10 requests on the evaluation account per run.
+
+- High recall on these tables was 1.0 in every run so far, so the threshold is
+  1.0: missing one High column is the regression the gate exists to catch.
+- A used-up daily quota is reported as a warning ("not measured"), not as a
+  pass or a failure.
+- It needs a repository secret named `EVAL_GROQ_API_KEY`; without it (and on
+  pull requests from forks) the gate is skipped with a warning.
+
 ## Running
 
 ```bash
@@ -123,6 +138,7 @@ python ../eval/run_eval.py --set holdout --name holdout  # held-out set
 python ../eval/run_eval.py --rules off --name no-rules   # ablations
 python ../eval/run_eval.py --routing escalate --name routing  # small model first, large for uncertain columns
 python ../eval/run_eval.py --set holdout --corrections policy-prompt --name holdout-corrections  # golden errors as stored corrections
+python ../eval/run_eval.py --name ci --tables kyc_records patient_visits payments --min-high-recall 1.0 --max-failed 0  # the CI gate
 ```
 
 Needs `EVAL_GROQ_API_KEY` in `backend/.env`: a separate Groq account, so

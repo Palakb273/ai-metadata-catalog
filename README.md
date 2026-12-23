@@ -81,6 +81,7 @@ Measured on a labelled benchmark of 66 columns across 8 tables, with a separate 
 - Masking sample values before LLM calls kept every metric within run-to-run noise of sending raw values.
 - On unseen tables, one borderline column (`cibil_score`) flips between High and Medium across identical runs: a case for human review, not another prompt tweak.
 - Evaluating review corrections found a retrieval bug: unrelated corrections were injected into every prompt and changed answers. The similarity threshold was recalibrated (0.6 to 0.82) on same-kind vs different-kind column pairs.
+- A CI gate re-runs the pipeline on three labelled tables whenever prompts or rules change and fails the build if any High column is missed ([eval gate](.github/workflows/eval.yml)).
 - Every LLM call records tokens and latency; each catalog response includes its usage.
 
 ---

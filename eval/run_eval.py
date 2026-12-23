@@ -24,6 +24,19 @@ sys.path.insert(0, str(EVAL.parent / "backend"))
 sys.path.insert(0, str(EVAL))
 
 
+QUOTA_EXIT = 3  # distinct code so CI can report 'not measured' instead of 'regressed'
+
+
+def gate(result: dict, min_high_recall: float | None, max_failed: int | None) -> list[str]:
+    """Reasons the run fails the CI gate; empty means it passes. No High columns scored counts as a failure."""
+    failures = []
+    if min_high_recall is not None and (result.get("high_recall") is None or result["high_recall"] < min_high_recall):
+        failures.append(f"High recall {result.get('high_recall')} < {min_high_recall}")
+    if max_failed is not None and result.get("failed_columns", 0) > max_failed:
+        failures.append(f"{result['failed_columns']} failed columns > {max_failed}")
+    return failures
+
+
 def parse_args():
     p = argparse.ArgumentParser()
     p.add_argument("--name", default="baseline")
@@ -36,6 +49,9 @@ def parse_args():
     p.add_argument("--corrections", default=None, metavar="RESULT_NAME",
                    help="simulate stewards: every golden-set error in results/RESULT_NAME.json becomes a "
                         "stored review correction, used as few-shot examples (run with --set holdout)")
+    p.add_argument("--min-high-recall", type=float, default=None,
+                   help="exit 1 if High recall is below this (CI regression gate)")
+    p.add_argument("--max-failed", type=int, default=None, help="exit 1 if more columns than this fail to generate")
     p.add_argument("--set", choices=["golden", "holdout"], default="golden",
                    help="holdout = tables never used to tune prompts")
     return p.parse_args()
@@ -96,7 +112,8 @@ async def main():
             t0 = time.perf_counter()
             meta = await agent.generate_column_metadata(parsed["columns"], user_id)
             if any("per day" in (m.get("generation_error") or "") for m in meta):
-                sys.exit("Daily provider quota exhausted; nothing saved. Re-run after the quota resets.")
+                print("Daily provider quota exhausted; nothing saved. Re-run after the quota resets.")
+                sys.exit(QUOTA_EXIT)
             for m in meta:
                 predictions[(table, m["column_name"])] = m
             print(f"  {table:16} {len(meta):3} columns  {time.perf_counter() - t0:5.1f}s", flush=True)
@@ -138,6 +155,11 @@ async def main():
     print("  per tag           " + ", ".join(f"{t} F1={v['f1']}" for t, v in result["per_tag"].items()))
     for e in result["errors"]:
         print(f"  miss [{e['kind']:5}] {e['column']:32} expected {e['expected']:22} got {e['predicted']}")
+
+    gate_failures = gate(result, args.min_high_recall, args.max_failed)
+    if gate_failures:
+        print("EVAL GATE FAILED: " + "; ".join(gate_failures))
+        sys.exit(1)
     print(f"\nSaved {out}")
 
 
