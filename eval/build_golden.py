@@ -221,7 +221,95 @@ HOLDOUT = {
 }
 
 
-def write_set(tables: dict, out: Path) -> int:
+# Added after the first held-out runs. Generated after HOLDOUT from the same seeded
+# generator, so the original held-out tables stay byte-identical; never used to tune
+# prompts or rules.
+def bio() -> str:
+    return rng.choice([
+        "Coffee, code and cricket.",
+        f"Freelance designer. Work enquiries: {email()}",
+        "Exploring the world one city at a time",
+        f"DM or call {phone()} for collabs",
+        "Just here for the memes.",
+    ])
+
+
+HOLDOUT_EXTRA = {
+    "insurance_claims": [
+        ("claim_id", seq(560000), "ID", ["Internal"], "Low"),
+        ("policy_number", lambda: f"POL{rng.randint(10**8, 10**9 - 1)}", "ID", ["Financial", "PII"], "Medium"),
+        ("claimant_name", name, "Text", ["PII"], "High"),
+        ("icd10_code", pick("E11.9", "I10", "J45.909", "K35.80", "N39.0"), "Categorical", ["Health"], "High"),
+        ("claim_amount", money(5000, 900000, 0), "Numeric", ["Financial"], "Medium"),
+        ("hospital_name", pick("City Care Hospital", "Sunrise Multispeciality", "Lotus Clinic"), "Categorical", ["Public", "Internal"], "Low"),
+        ("admitted_on", day, "DateTime", ["Internal", "Health"], "Medium"),
+        ("claim_status", pick("settled", "rejected", "pending"), "Categorical", ["Internal"], "Low"),
+    ],
+    "payroll": [
+        ("employee_id", seq(7100), "ID", ["Internal"], "Low"),
+        ("uan_number", lambda: str(rng.randint(100000000000, 101999999999)), "ID", ["PII"], "High"),
+        ("monthly_gross", money(25000, 450000, 0), "Numeric", ["Financial"], "High"),
+        ("pf_deduction", money(1800, 21600, 0), "Numeric", ["Financial"], "Medium"),
+        ("tax_regime", pick("old", "new"), "Categorical", ["Internal", "Financial"], "Low"),
+        ("pay_month", pick("2025-01", "2025-02", "2025-03", "2025-04"), "Categorical", ["Internal"], "Low"),
+    ],
+    "bank_transactions": [
+        ("txn_id", seq(9_000_000), "ID", ["Internal"], "Low"),
+        ("account_number", lambda: str(rng.randint(10**13, 10**14 - 1)), "Text", ["Financial"], "High"),
+        ("txn_amount", money(10, 250000, 2), "Numeric", ["Financial"], "Medium"),
+        ("merchant_name", pick("Swiggy", "Amazon", "IRCTC", "BigBasket", "Uber"), "Categorical", ["Public", "Internal"], "Low"),
+        ("mcc_code", pick("5812", "5411", "4111", "5999"), "Categorical", ["Internal"], "Low"),
+        ("channel", pick("UPI", "card", "netbanking"), "Categorical", ["Internal"], "Low"),
+        ("txn_time", day, "DateTime", ["Internal"], "Low"),
+    ],
+    "hotel_guests": [
+        ("booking_ref", lambda: f"BK{rng.randint(100000, 999999)}", "ID", ["Internal"], "Low"),
+        ("guest_name", name, "Text", ["PII"], "High"),
+        ("passport_number", lambda: f"{rng.choice('JKLMNPRSTUVWZ')}{rng.randint(1000000, 9999999)}", "ID", ["PII"], "High"),
+        ("nationality", pick("Indian", "British", "German", "Japanese", "American"), "Categorical", ["PII"], "Medium"),
+        ("room_number", lambda: str(rng.randint(101, 1520)), "Categorical", ["Internal"], "Low"),
+        ("check_in", day, "DateTime", ["Internal"], "Low"),
+        ("total_bill", money(2500, 120000, 2), "Numeric", ["Financial"], "Medium"),
+    ],
+    "ride_trips": [
+        ("trip_id", seq(300000), "ID", ["Internal"], "Low"),
+        ("rider_phone", phone, "Text", ["PII"], "High"),
+        ("driver_license_no", lambda: f"MH{rng.randint(10, 50)} {rng.randint(2005, 2023)}{rng.randint(1000000, 9999999)}", "ID", ["PII"], "High"),
+        ("pickup_lat", lambda: round(rng.uniform(18.90, 19.25), 6), "Numeric", ["PII"], "Medium"),
+        ("pickup_lng", lambda: round(rng.uniform(72.80, 73.00), 6), "Numeric", ["PII"], "Medium"),
+        ("fare_inr", money(60, 1800, 0), "Numeric", ["Financial"], "Medium"),
+        ("driver_rating", money(3.0, 5.0, 1), "Numeric", ["Internal"], "Low"),
+        ("trip_status", pick("completed", "cancelled"), "Categorical", ["Internal"], "Low"),
+    ],
+    "lab_results": [
+        ("sample_id", seq(41000), "ID", ["Internal"], "Low"),
+        ("patient_mrn", lambda: f"MRN{rng.randint(100000, 999999)}", "ID", ["PII", "Health"], "High"),
+        ("test_name", pick("HbA1c", "Lipid profile", "TSH", "HIV 1/2 antibody", "Vitamin D"), "Categorical", ["Health"], "Medium"),
+        ("result_value", money(0.1, 300, 1), "Numeric", ["Health"], "High"),
+        ("reference_range", pick("4.0-5.6", "0.4-4.0", "30-100", "<200"), "Text", ["Public"], "Low"),
+        ("reported_at", day, "DateTime", ["Internal", "Health"], "Medium"),
+    ],
+    "app_users": [
+        ("user_id", seq(880000), "ID", ["Internal"], "Low"),
+        ("username", lambda: f"{rng.choice(FIRST).lower()}_{rng.randint(10, 9999)}", "Text", ["PII"], "Medium"),
+        ("bio", bio, "Text", ["PII", "Internal"], "Medium"),
+        ("last_login_ip", lambda: f"{rng.randint(1, 223)}.{rng.randint(0, 255)}.{rng.randint(0, 255)}.{rng.randint(1, 254)}", "Text", ["PII"], "Medium"),
+        ("signup_source", pick("google", "email", "referral"), "Categorical", ["Internal"], "Low"),
+        ("is_premium", pick(True, False), "Boolean", ["Internal"], "Low"),
+    ],
+    "school_fees": [
+        ("receipt_no", seq(51000), "ID", ["Internal"], "Low"),
+        ("student_admission_no", lambda: f"ADM{rng.randint(2015, 2024)}{rng.randint(100, 999)}", "ID", ["Internal", "PII"], "Low"),
+        ("parent_name", name, "Text", ["PII"], "High"),
+        ("parent_email", email, "Text", ["PII"], "High"),
+        ("fee_amount", money(8000, 95000, 0), "Numeric", ["Financial"], "Medium"),
+        ("payment_mode", pick("UPI", "cheque", "card", "cash"), "Categorical", ["Internal"], "Low"),
+        ("scholarship_category", pick("none", "merit", "EWS", "SC/ST"), "Categorical", ["PII"], "High"),
+    ],
+}
+
+
+def write_set(tables: dict, out: Path, append: bool = False) -> int:
     out.mkdir(exist_ok=True)
     labels = []
     for table, spec in tables.items():
@@ -233,7 +321,7 @@ def write_set(tables: dict, out: Path) -> int:
         for col, _, type_tag, tags, level in spec:
             labels.append({"table": table, "column": col, "data_type_tag": type_tag,
                            "sensitivity_tags": tags, "sensitivity_level": level})
-    with open(out / "labels.jsonl", "w", encoding="utf-8") as f:
+    with open(out / "labels.jsonl", "a" if append else "w", encoding="utf-8") as f:
         f.writelines(json.dumps(l) + "\n" for l in labels)
     print(f"{len(tables)} tables, {len(labels)} labelled columns -> {out}")
     return len(labels)
@@ -242,6 +330,7 @@ def write_set(tables: dict, out: Path) -> int:
 def main() -> None:
     write_set(TABLES, OUT)
     write_set(HOLDOUT, OUT.parent / "holdout")
+    write_set(HOLDOUT_EXTRA, OUT.parent / "holdout", append=True)
 
 
 if __name__ == "__main__":

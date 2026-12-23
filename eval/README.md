@@ -7,9 +7,12 @@ not eyeballed.
 
 - **Golden set:** 66 columns in 8 tables (customers, KYC, payments, employees,
   patient visits, support tickets, web sessions, products).
-- **Held-out set:** 29 columns in 4 tables from other domains (loans, telecom,
-  students, shipments). It was created after the classify prompt was frozen
-  and is never used to change prompts or rules.
+- **Held-out set:** 84 columns in 12 tables from other domains (loans, telecom,
+  students, shipments; then insurance claims, payroll, bank transactions,
+  hotel guests, ride trips, lab results, app users, school fees). Created after
+  the classify prompt was frozen and never used to change prompts or rules.
+  The results below are on the first 4 tables (29 columns); the 8 added tables
+  are scored in the next run.
 - Synthetic values in real formats (Luhn-valid card numbers, Aadhaar and PAN
   shapes), generated with a fixed seed by `build_golden.py`. Labels follow
   [`LABELING_GUIDE.md`](LABELING_GUIDE.md), written before any results.

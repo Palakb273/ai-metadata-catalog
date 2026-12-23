@@ -22,6 +22,12 @@ lists both as accepted answers; either one is scored correct.
 - **Medium:** sensitive mainly in combination, or confidential business data (pincode, gender, city, order amounts, internal notes).
 - **Low:** harmless alone (status flags, surrogate keys, categories, public values).
 
+Added with the extra held-out tables (same rules, written before they were run):
+
+- Dates of medical events (admission, visit, lab report) are Internal/Health **Medium**: harmless alone, revealing next to a patient.
+- Precise coordinates (latitude, longitude) are PII **Medium**: one value is not an address, the pair over time is.
+- Caste or reservation category (e.g. SC/ST) is PII **High**: a protected attribute that can expose a person to discrimination.
+
 ## Data type tag
 
 `ID` for keys and identifiers, `Numeric` for measures, `Categorical` for small fixed sets, `DateTime`, `Boolean`, `Text` for free or high-cardinality strings.
